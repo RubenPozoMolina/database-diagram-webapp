@@ -52,8 +52,9 @@ src/
   test/setup.ts     # Vitest setup (jest-dom matchers) (STORY-001)
 e2e/
   empty-canvas.spec.ts  # Playwright browser tests (STORY-001)
+  smoke.spec.ts         # Smoke test: app startup + JSON import + drag (TASK-072)
 Dockerfile          # Multi-stage build + nginx serve (STORY-001)
-docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075)
+docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075) / app + smoke test (TASK-072)
 docker-compose.test.yml  # Compose reference for app + tests (STORY-001)
 backend/Dockerfile.prod   # Backend container image (TASK-075)
 frontend/nginx.conf   # Nginx config: serves SPA and proxies /api to backend (TASK-075)
@@ -189,8 +190,30 @@ docker network rm "$NETWORK"
 
 ### Using Docker Compose
 
+Start the application (served by unprivileged nginx on port 8080, reachable by
+container name on a private network — nothing is published on the host):
+
+```bash
+docker compose up --build --detach --wait
+```
+
+Run the QA smoke test against the running application:
+
+```bash
+docker compose run --rm smoke
+```
+
+Stop and remove the application:
+
+```bash
+docker compose down
+```
+
+Run the unit and performance test suites:
+
 ```bash
 docker compose -f docker-compose.test.yml run --rm tests
+docker compose -f docker-compose.test.yml run --rm perf-tests
 ```
 
 ### Running the application (production)
