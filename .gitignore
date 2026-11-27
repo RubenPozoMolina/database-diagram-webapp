@@ -20,3 +20,5 @@ Thumbs.db
 .prd-interview.sha256
 .generator-contract.sha256
 uat-report.json
+tasks/
+prd.md
