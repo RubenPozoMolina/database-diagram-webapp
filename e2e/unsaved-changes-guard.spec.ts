@@ -6,7 +6,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Add a table to make the diagram dirty.
     await page.getByRole('button', { name: /Add a new table to the canvas/i }).click();
-    await page.getByLabelText('Table name').fill('users');
+    await page.getByLabel('Table name').fill('users');
     await page.getByRole('button', { name: /create table/i }).click();
 
     // The table should be visible on the canvas.
@@ -17,7 +17,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Dialog should be visible with unsaved changes message.
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByText(/unsaved changes/i)).toBeVisible();
+    await expect(page.getByText(/You have unsaved changes/i)).toBeVisible();
     await expect(page.getByText(/1 table/)).toBeVisible();
 
     // Cancel should keep the diagram.
@@ -31,7 +31,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Add a table to make the diagram dirty.
     await page.getByRole('button', { name: /Add a new table to the canvas/i }).click();
-    await page.getByLabelText('Table name').fill('users');
+    await page.getByLabel('Table name').fill('users');
     await page.getByRole('button', { name: /create table/i }).click();
     await expect(page.getByText('users')).toBeVisible();
 
@@ -40,7 +40,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Confirm discard.
-    await page.getByRole('button', { name: /Discard and create a new diagram/i }).click();
+    await page.getByRole('button', { name: /Confirm and discard changes/i }).click();
 
     // Dialog closes and canvas is empty again.
     await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -61,7 +61,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Add a table to make the diagram dirty.
     await page.getByRole('button', { name: /Add a new table to the canvas/i }).click();
-    await page.getByLabelText('Table name').fill('users');
+    await page.getByLabel('Table name').fill('users');
     await page.getByRole('button', { name: /create table/i }).click();
     await expect(page.getByText('users')).toBeVisible();
 
@@ -99,7 +99,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Confirmation dialog should appear instead of importing.
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByText(/unsaved changes/i)).toBeVisible();
+    await expect(page.getByText(/You have unsaved changes/i)).toBeVisible();
     // Diagram should still show the users table (not replaced).
     await expect(page.getByText('users')).toBeVisible();
   });
@@ -109,7 +109,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Add a table to make the diagram dirty.
     await page.getByRole('button', { name: /Add a new table to the canvas/i }).click();
-    await page.getByLabelText('Table name').fill('users');
+    await page.getByLabel('Table name').fill('users');
     await page.getByRole('button', { name: /create table/i }).click();
     await expect(page.getByText('users')).toBeVisible();
 
@@ -149,7 +149,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Confirm discard and import.
-    await page.getByRole('button', { name: /Discard and import a diagram/i }).click();
+    await page.getByRole('button', { name: /Confirm and discard changes/i }).click();
 
     // Imported diagram replaces the old one.
     await expect(page.getByText('users')).not.toBeVisible();
@@ -162,7 +162,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
 
     // Add a table to make the diagram dirty.
     await page.getByRole('button', { name: /Add a new table to the canvas/i }).click();
-    await page.getByLabelText('Table name').fill('users');
+    await page.getByLabel('Table name').fill('users');
     await page.getByRole('button', { name: /create table/i }).click();
     await expect(page.getByText('users')).toBeVisible();
 
