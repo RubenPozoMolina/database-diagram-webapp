@@ -1,3 +1,5 @@
+tasks/
+prd.md
 node_modules/
 *.log
 *.pid
@@ -5,7 +7,6 @@ node_modules/
 .ticket-*.json
 test-results/
 qa-artifacts/
-playwright-report/
 dist/
 build/
 coverage/
@@ -13,12 +14,11 @@ coverage/
 *-err.txt
 *.out
 *.tmp
+.prd-interview.sha256
+.generator-contract.sha256
+uat-report.json
+playwright-report/
 .vite/
 .env
 .DS_Store
 Thumbs.db
-.prd-interview.sha256
-.generator-contract.sha256
-uat-report.json
-tasks/
-prd.md
