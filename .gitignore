@@ -17,3 +17,8 @@ coverage/
 .prd-interview.sha256
 .generator-contract.sha256
 uat-report.json
+playwright-report/
+.vite/
+.env
+.DS_Store
+Thumbs.db

@@ -213,6 +213,27 @@ docker compose -f docker-compose.test.yml run --rm tests
 docker compose -f docker-compose.test.yml run --rm perf-tests
 ```
 
+### Running the application and smoke test
+
+The `docker-compose.yml` file starts the application with a healthcheck and provides a
+`smoke` service that exercises the main features end to end against the running application.
+
+```bash
+# Build and start the application (detached, waits for healthcheck)
+docker compose up --build --detach --wait
+
+# Run the smoke test against the running application
+docker compose run --rm smoke
+
+# Tear down everything (including volumes)
+docker compose down --volumes --remove-orphans
+```
+
+The smoke test (`e2e/smoke-export-import.spec.ts`) imports a round-trip fixture diagram,
+exports it back to JSON, and asserts the exported payload matches the original in structure
+(table names, columns, types, keys, constraints, indexes, relationships) and layout
+(canvas x/y/width/height) — the TASK-071 export→import round-trip validation feature.
+
 ### Lint
 
 ```bash
