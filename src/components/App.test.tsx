@@ -122,11 +122,11 @@ describe('App - unsaved changes guard (TASK-074)', () => {
 
     // Confirmation dialog should appear.
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    expect(screen.getByText(/You have unsaved changes/i)).toBeInTheDocument();
     expect(screen.getByText(/1 table/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Discard and create a new diagram/i }),
+      screen.getByRole('button', { name: /Confirm and discard changes/i }),
     ).toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe('App - unsaved changes guard (TASK-074)', () => {
 
     // Confirm discard.
     fireEvent.click(
-      screen.getByRole('button', { name: /Discard and create a new diagram/i }),
+      screen.getByRole('button', { name: /Confirm and discard changes/i }),
     );
 
     // Dialog closes and canvas is empty again.
@@ -200,7 +200,7 @@ describe('App - unsaved changes guard (TASK-074)', () => {
     expect(screen.getByText('users')).toBeInTheDocument();
   });
 
-  it('shows confirmation dialog when importing with unsaved changes', () => {
+  it('shows confirmation dialog when importing with unsaved changes', async () => {
     ensureRandomUUID();
     render(<App />);
 
@@ -236,14 +236,14 @@ describe('App - unsaved changes guard (TASK-074)', () => {
     Object.defineProperty(input, 'files', { value: [blob] });
     fireEvent.change(input);
 
-    // Confirmation dialog should appear instead of importing.
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    // Confirmation dialog should appear instead of importing (FileReader is async).
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    expect(screen.getByText(/You have unsaved changes/i)).toBeInTheDocument();
     // Diagram should still show the users table (not replaced).
     expect(screen.getByText('users')).toBeInTheDocument();
   });
 
-  it('imports after confirming discard', () => {
+  it('imports after confirming discard', async () => {
     ensureRandomUUID();
     render(<App />);
 
@@ -290,12 +290,12 @@ describe('App - unsaved changes guard (TASK-074)', () => {
     Object.defineProperty(input, 'files', { value: [blob] });
     fireEvent.change(input);
 
-    // Confirmation dialog should appear.
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // Confirmation dialog should appear (FileReader is async).
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
 
     // Confirm discard and import.
     fireEvent.click(
-      screen.getByRole('button', { name: /Discard and import a diagram/i }),
+      screen.getByRole('button', { name: /Confirm and discard changes/i }),
     );
 
     // Imported diagram replaces the old one.
@@ -307,6 +307,13 @@ describe('App - unsaved changes guard (TASK-074)', () => {
   it('clears dirty state after export', () => {
     ensureRandomUUID();
     render(<App />);
+
+    // jsdom does not implement URL.createObjectURL; stub it so the export flow
+    // can complete and call onComplete (markClean).
+    // @ts-expect-error jsdom lacks URL.createObjectURL / revokeObjectURL
+    URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    // @ts-expect-error jsdom lacks URL.createObjectURL / revokeObjectURL
+    URL.revokeObjectURL = vi.fn();
 
     // Add a table to make the diagram dirty.
     fireEvent.click(
