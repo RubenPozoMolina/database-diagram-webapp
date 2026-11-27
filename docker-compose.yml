@@ -1,6 +1,7 @@
-# Application compose file: serves the built frontend and runs the smoke test.
+# Application compose file: serves the built frontend, runs a PostgreSQL 14+
+# instance pre-loaded with sample data, and runs the smoke test.
 #
-# Start the application:
+# Start the full stack (frontend, backend, PostgreSQL with sample data):
 #   docker compose up --build --detach --wait
 #
 # Run the smoke test (exercises main features end to end):
@@ -8,6 +9,10 @@
 #
 # Tear down:
 #   docker compose down --volumes --remove-orphans
+#
+# PostgreSQL credentials are provided via environment variables (see .env.example).
+# The seed file database/seed/sample-schema.sql is mounted into
+# /docker-entrypoint-initdb.d/ so sample data loads on first init.
 
 services:
   app:
@@ -22,6 +27,23 @@ services:
       timeout: 3s
       start_period: 5s
       retries: 3
+
+  postgres:
+    image: postgres:14-alpine
+    networks:
+      - smoke-network
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+    volumes:
+      - ./database/seed/sample-schema.sql:/docker-entrypoint-initdb.d/01-sample-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-appuser} -d ${POSTGRES_DB:-appdb}"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
 
   smoke:
     image: mcr.microsoft.com/playwright:v1.49.1-noble
