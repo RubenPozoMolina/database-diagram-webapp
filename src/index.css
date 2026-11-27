@@ -1420,3 +1420,105 @@ button.add-constraint:focus-visible {
   color: #991b1b;
   border-color: #fecaca;
 }
+
+/* Unsaved changes confirmation dialog. */
+.unsaved-changes-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 100;
+}
+
+.unsaved-changes-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.unsaved-changes-dialog__panel {
+  position: relative;
+  z-index: 101;
+  width: min(520px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.unsaved-changes-dialog__title {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+  background: #fef2f2;
+}
+
+.unsaved-changes-dialog__message {
+  padding: 1rem;
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
+.unsaved-changes-dialog__confirm {
+  padding: 0 1rem 1rem 1rem;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.unsaved-changes-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.unsaved-changes-dialog__button {
+  padding: 0.55rem 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.unsaved-changes-dialog__button--cancel {
+  color: #374151;
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.unsaved-changes-dialog__button--cancel:hover {
+  background: #e5e7eb;
+}
+
+.unsaved-changes-dialog__button--cancel:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.unsaved-changes-dialog__button--confirm {
+  color: #ffffff;
+  background: var(--color-danger);
+  border: none;
+}
+
+.unsaved-changes-dialog__button--confirm:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.unsaved-changes-dialog__button--confirm:focus-visible {
+  outline: 2px solid var(--color-danger);
+  outline-offset: 2px;
+}

@@ -92,6 +92,247 @@ describe('App', () => {
   });
 });
 
+describe('App - unsaved changes guard (TASK-074)', () => {
+  function ensureRandomUUID(): void {
+    const globalCrypto = globalThis as {
+      crypto?: { randomUUID?: () => string };
+    };
+    if (!globalCrypto.crypto?.randomUUID) {
+      globalCrypto.crypto = { randomUUID: () => 'test-table-uuid' };
+    }
+  }
+
+  it('shows confirmation dialog when New Diagram is clicked with unsaved changes', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+
+    // Diagram is now dirty. Click New Diagram.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create a new empty diagram/i }),
+    );
+
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 table/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Discard and create a new diagram/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('does not show confirmation dialog when New Diagram is clicked with no changes', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create a new empty diagram/i }),
+    );
+
+    // No dialog should appear; canvas stays empty.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+  });
+
+  it('creates a new diagram after confirming discard', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Click New Diagram -> dialog appears.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create a new empty diagram/i }),
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Confirm discard.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Discard and create a new diagram/i }),
+    );
+
+    // Dialog closes and canvas is empty again.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+  });
+
+  it('keeps the diagram when canceling new diagram confirmation', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Click New Diagram -> dialog appears.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create a new empty diagram/i }),
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Cancel.
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+
+    // Dialog closes and diagram is still there.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('users')).toBeInTheDocument();
+  });
+
+  it('shows confirmation dialog when importing with unsaved changes', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Trigger import via file input.
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const validJson = JSON.stringify({
+      version: '1.0.0',
+      diagram: {
+        id: 'imported-id',
+        name: 'Imported',
+        tables: [],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const blob = new Blob([validJson], { type: 'application/json' });
+    Object.defineProperty(blob, 'name', { value: 'diagram.json', configurable: true });
+    Object.defineProperty(input, 'files', { value: [blob] });
+    fireEvent.change(input);
+
+    // Confirmation dialog should appear instead of importing.
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    // Diagram should still show the users table (not replaced).
+    expect(screen.getByText('users')).toBeInTheDocument();
+  });
+
+  it('imports after confirming discard', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Trigger import via file input.
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const validJson = JSON.stringify({
+      version: '1.0.0',
+      diagram: {
+        id: 'imported-id',
+        name: 'Imported Diagram',
+        tables: [
+          {
+            id: 'tbl-1',
+            name: 'imported_table',
+            x: 100,
+            y: 100,
+            width: 240,
+            height: 200,
+            columns: [],
+            indexes: [],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const blob = new Blob([validJson], { type: 'application/json' });
+    Object.defineProperty(blob, 'name', { value: 'diagram.json', configurable: true });
+    Object.defineProperty(input, 'files', { value: [blob] });
+    fireEvent.change(input);
+
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Confirm discard and import.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Discard and import a diagram/i }),
+    );
+
+    // Imported diagram replaces the old one.
+    expect(screen.queryByText('users')).not.toBeInTheDocument();
+    expect(screen.getByText('imported_table')).toBeInTheDocument();
+    expect(screen.getByText(/Imported Diagram/i)).toBeInTheDocument();
+  });
+
+  it('clears dirty state after export', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table to make the diagram dirty.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Click Export to JSON - should trigger download and clear dirty state.
+    fireEvent.click(
+      screen.getByRole('button', { name: /export diagram to json/i }),
+    );
+
+    // After export, clicking New Diagram should NOT show confirmation dialog
+    // because dirty state was cleared.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create a new empty diagram/i }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+  });
+});
+
 describe('App - apply-schema flow', () => {
   let submitConnectionMock: ReturnType<typeof vi.fn>;
   let applyDdlMock: ReturnType<typeof vi.fn>;
