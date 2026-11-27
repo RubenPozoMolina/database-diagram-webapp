@@ -76,7 +76,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
   test('app loads and shows the empty canvas', async ({ page }) => {
     await expect(page.getByRole('heading', { name: /Database Diagram/i })).toBeVisible();
     await expect(page.getByText(/Empty diagram canvas/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Add Table/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /add a new table/i })).toBeVisible();
   });
 
   test('JSON import renders tables on the canvas', async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
   });
 
   test('drag repositions a table on the canvas', async ({ page }) => {
-    await page.getByRole('button', { name: /Add Table/i }).click();
+    await page.getByRole('button', { name: /add a new table/i }).click();
     await page.getByLabel('Table name').fill('smoke-drag');
     await page.getByRole('button', { name: /Create table/i }).click();
 
