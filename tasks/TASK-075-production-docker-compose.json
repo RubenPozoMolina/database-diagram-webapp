@@ -1,0 +1,57 @@
+{
+  "id": "TASK-075",
+  "type": "task",
+  "title": "Create production docker-compose.yml for full stack deployment",
+  "description": "Create a production docker-compose.yml that starts the frontend, backend, and PostgreSQL 14+ with a single `docker compose up` command, as required by PRD §3.1 MVP scope and NFR Deployment. This is distinct from docker-compose.test.yml (test-only) and docker-compose.frontend.yml (frontend-only).",
+  "status": "to-do",
+  "priority": "P0",
+  "createdBy": "project-manager",
+  "assignee": "project-manager",
+  "sprint": 84,
+  "parent": null,
+  "dependencies": [
+    "TASK-065",
+    "TASK-067",
+    "TASK-068"
+  ],
+  "storyPoints": null,
+  "acceptanceCriteria": [
+    "docker-compose.yml exists at project root",
+    "`docker compose up` starts frontend, backend, and PostgreSQL 14+ services",
+    "Frontend service serves the built static application",
+    "Backend service exposes the three API endpoints (test-connection, read-schema, apply-schema)",
+    "PostgreSQL service runs PostgreSQL 14+",
+    "Services are networked together on a shared Docker network",
+    "Backend can reach PostgreSQL via service name",
+    "Frontend can reach backend via service name",
+    "Command `docker compose up` is documented in README.md"
+  ],
+  "technicalNotes": "This is the production deployment compose file. docker-compose.test.yml and docker-compose.frontend.yml remain for CI/test purposes only. The production file must not mount test artifacts or use test-specific configurations.",
+  "definitionDone": [
+    "docker-compose.yml created and committed",
+    "`docker compose up` verified to start all three services",
+    "Health checks configured for all services",
+    "Backend successfully connects to PostgreSQL through Docker networking",
+    "Frontend successfully proxies API calls to backend",
+    "README.md updated with `docker compose up` command and application URL"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T00:00:00Z",
+      "reason": "Ticket created from PRD §3.1 MVP scope and NFR Deployment - no production docker-compose.yml exists"
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T17:35:21.741234+00:00",
+      "reason": "Planned for sprint 84",
+      "evidence": []
+    }
+  ],
+  "createdAt": "2026-11-27T00:00:00Z",
+  "updatedAt": "2026-11-27T17:35:21.741239+00:00"
+}

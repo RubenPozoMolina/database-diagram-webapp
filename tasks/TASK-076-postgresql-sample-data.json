@@ -1,0 +1,41 @@
+{
+  "id": "TASK-076",
+  "type": "task",
+  "title": "Add PostgreSQL 14+ sample data to docker-compose",
+  "description": "Configure the production docker-compose.yml to start a PostgreSQL 14+ instance pre-loaded with sample data, so that PostgreSQL import and export features can be tried locally out of the box, as required by PRD §3.1 and NFR Deployment.",
+  "status": "backlog",
+  "priority": "P0",
+  "createdBy": "project-manager",
+  "assignee": null,
+  "parent": "TASK-075",
+  "dependencies": [],
+  "storyPoints": null,
+  "acceptanceCriteria": [
+    "PostgreSQL 14+ image is used in docker-compose.yml",
+    "Sample SQL seed file is created under database/seed/",
+    "Seed file is mounted into PostgreSQL container on startup",
+    "Seed data includes multiple tables with columns, primary keys, foreign keys, unique constraints, and indexes",
+    "PostgreSQL service starts successfully with sample data loaded",
+    "Schema import feature can introspect the seeded sample data",
+    "Schema export feature can generate DDL against the seeded schema"
+  ],
+  "technicalNotes": "PRD §3.1 states: 'Docker Compose must also start a PostgreSQL 14 or later instance with sample data so the PostgreSQL import and export features can be tried locally.' The seed data should exercise the full range of schema objects supported in v1 (tables, columns, types, PK, FK, unique constraints, indexes).",
+  "definitionDone": [
+    "database/seed/sample-schema.sql created with representative schema objects",
+    "docker-compose.yml mounts seed file via PostgreSQL init script directory (/docker-entrypoint-initdb.d/)",
+    "PostgreSQL container starts and loads sample data without errors",
+    "Read-schema endpoint returns the seeded tables and relationships",
+    "Apply-schema endpoint can generate DDL for the seeded schema structure"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T00:00:00Z",
+      "reason": "Ticket created from PRD §3.1 - PostgreSQL sample data requirement not covered by any existing task"
+    }
+  ],
+  "createdAt": "2026-11-27T00:00:00Z",
+  "updatedAt": "2026-11-27T00:00:00Z"
+}

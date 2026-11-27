@@ -1,0 +1,51 @@
+{
+  "id": "TASK-074",
+  "type": "task",
+  "title": "Implement unsaved changes guard with confirmation",
+  "description": "Track unsaved diagram changes across the application and warn the user before discarding them (new diagram creation, import replacement, navigation). Implements FR-50 (P0).",
+  "status": "to-do",
+  "priority": "P0",
+  "createdBy": "project-manager",
+  "assignee": "project-manager",
+  "sprint": 84,
+  "parent": "STORY-001",
+  "dependencies": [],
+  "storyPoints": null,
+  "acceptanceCriteria": [
+    "Application tracks unsaved changes (dirty state) after any diagram edit",
+    "Creating a new diagram over unsaved work prompts confirmation before discarding",
+    "Importing a JSON file over unsaved work prompts confirmation before replacement",
+    "Navigation away with unsaved changes triggers beforeunload warning",
+    "Confirmation dialog names what will be discarded (tables, columns, relationships)",
+    "Saving/exporting clears the dirty state",
+    "All acceptance criteria are testable in unit and E2E tests"
+  ],
+  "technicalNotes": "FR-50 requires tracking document-level dirty state. Use a reactive dirty flag set on any model mutation and cleared on export/save. Wire into new-diagram action, import action, and window beforeunload handler.",
+  "definitionDone": [
+    "Dirty state tracked on all diagram mutations",
+    "New diagram confirmation dialog implemented",
+    "Import confirmation dialog implemented",
+    "Beforeunload warning implemented",
+    "Unit tests cover dirty state transitions",
+    "E2E tests cover confirmation flows"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T00:00:00Z",
+      "reason": "Ticket created from PRD FR-50 (P0) - unsaved changes guard not covered by any existing task"
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T17:35:21.740995+00:00",
+      "reason": "Planned for sprint 84",
+      "evidence": []
+    }
+  ],
+  "createdAt": "2026-11-27T00:00:00Z",
+  "updatedAt": "2026-11-27T17:35:21.741008+00:00"
+}

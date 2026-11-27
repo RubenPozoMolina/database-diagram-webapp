@@ -18,7 +18,5 @@ coverage/
 .DS_Store
 Thumbs.db
 .prd-interview.sha256
-tasks/
-prd.md
 .generator-contract.sha256
 uat-report.json
