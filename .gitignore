@@ -15,3 +15,5 @@ coverage/
 *.out
 *.tmp
 .prd-interview.sha256
+.generator-contract.sha256
+uat-report.json
