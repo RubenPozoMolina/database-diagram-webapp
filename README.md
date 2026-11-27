@@ -52,8 +52,13 @@ src/
   test/setup.ts     # Vitest setup (jest-dom matchers) (STORY-001)
 e2e/
   empty-canvas.spec.ts  # Playwright browser tests (STORY-001)
+  smoke.spec.ts         # Smoke test: app startup + JSON import + drag (TASK-072)
 Dockerfile          # Multi-stage build + nginx serve (STORY-001)
+docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075) / app + smoke test (TASK-072)
 docker-compose.test.yml  # Compose reference for app + tests (STORY-001)
+backend/Dockerfile.prod   # Backend container image (TASK-075)
+frontend/nginx.conf   # Nginx config: serves SPA and proxies /api to backend (TASK-075)
+.env.example          # Production deployment configuration (TASK-075)
 playwright.config.ts    # Playwright configuration (STORY-001)
 vitest.config.ts        # Root vitest configuration (trunk)
 vitest.setup.ts         # jsdom canvas context mock (trunk)
@@ -185,23 +190,51 @@ docker network rm "$NETWORK"
 
 ### Using Docker Compose
 
+Start the application (served by unprivileged nginx on port 8080, reachable by
+container name on a private network — nothing is published on the host):
+
 ```bash
-docker compose -f docker-compose.test.yml run --rm tests
+docker compose up --build --detach --wait
 ```
 
-### Running the application and smoke test
-
-The `docker-compose.yml` file starts the application with a healthcheck and provides a
-`smoke` service that exercises the main features end to end against the running application.
+Run the QA smoke test against the running application:
 
 ```bash
-# Build and start the application (detached, waits for healthcheck)
+docker compose run --rm smoke
+```
+
+Stop and remove the application:
+
+```bash
+docker compose down
+```
+
+Run the unit and performance test suites:
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests
+docker compose -f docker-compose.test.yml run --rm perf-tests
+```
+
+### Running the application (production)
+
+`docker-compose.yml` starts the full stack — frontend (built static app served by
+nginx), backend (Express API: test-connection, read-schema, apply-schema) and
+PostgreSQL 14+ with sample data — on a shared Docker network, with a single
+`docker compose up` command (PRD §3.1, NFR Deployment).
+
+```bash
+# Build and start the full stack (detached, waits for all healthchecks)
 docker compose up --build --detach --wait
+
+# The application is available at http://localhost:8080/
+# Backend API is proxied through the frontend at http://localhost:8080/api
+#   (POST /api/v1/connections/test, POST /api/read-schema, POST /api/apply-schema)
 
 # Run the smoke test against the running application
 docker compose run --rm smoke
 
-# Tear down everything (including volumes)
+# Tear down everything (including the PostgreSQL volume)
 docker compose down --volumes --remove-orphans
 ```
 
@@ -209,6 +242,21 @@ The smoke test (`e2e/smoke-export-import.spec.ts`) imports a round-trip fixture 
 exports it back to JSON, and asserts the exported payload matches the original in structure
 (table names, columns, types, keys, constraints, indexes, relationships) and layout
 (canvas x/y/width/height) — the TASK-071 export→import round-trip validation feature.
+
+#### Configuration
+
+Database credentials are passed through environment variables (never committed).
+Copy `.env.example` to `.env` and adjust the passwords before starting the stack:
+
+```bash
+cp .env.example .env
+# edit .env
+docker compose up --build --detach --wait
+```
+
+The backend reaches PostgreSQL via the `postgres` service name and the frontend
+reaches the backend via the `backend` service name (nginx proxy), so no database
+or backend port is published on the host.
 
 ### Lint
 

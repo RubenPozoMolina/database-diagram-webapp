@@ -14,8 +14,10 @@ import {
 
 interface UseDiagramReturn {
   diagram: Diagram;
+  isDirty: boolean;
   createNewDiagram: (name?: string) => void;
   setDiagram: (diagram: Diagram) => void;
+  markClean: () => void;
   addTable: (table: Omit<Table, 'id'>) => void;
   removeTable: (tableId: string) => void;
   updateTable: (
@@ -58,13 +60,24 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   const [diagram, setDiagram] = useState<Diagram>(() =>
     createEmptyDiagram(initialName),
   );
+  const [isDirty, setDirty] = useState(false);
+
+  const markDirty = useCallback(() => {
+    setDirty(true);
+  }, []);
+
+  const markClean = useCallback(() => {
+    setDirty(false);
+  }, []);
 
   const createNewDiagram = useCallback((name?: string) => {
     setDiagram(createEmptyDiagram(name));
+    setDirty(false);
   }, []);
 
   const loadDiagram = useCallback((next: Diagram) => {
     setDiagram(next);
+    setDirty(false);
   }, []);
 
   const addTable = useCallback(
@@ -74,8 +87,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         ...prev,
         tables: [...prev.tables, newTable],
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const updateTable = useCallback(
@@ -86,8 +100,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
           t.id === tableId ? { ...t, ...updates } : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const removeTable = useCallback((tableId: string) => {
@@ -101,7 +116,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       );
       return { ...prev, tables, relationships, uniqueConstraints };
     });
-  }, []);
+    markDirty();
+  }, [markDirty]);
 
   const addRelationship = useCallback(
     (relationship: Omit<Relationship, 'id'>) => {
@@ -113,8 +129,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         ...prev,
         relationships: [...prev.relationships, newRelationship],
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const removeRelationship = useCallback((relationshipId: string) => {
@@ -122,7 +139,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       ...prev,
       relationships: prev.relationships.filter((r) => r.id !== relationshipId),
     }));
-  }, []);
+    markDirty();
+  }, [markDirty]);
 
   const updateTablePosition = useCallback(
     (tableId: string, position: { x: number; y: number }) => {
@@ -132,8 +150,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
           t.id === tableId ? { ...t, x: position.x, y: position.y } : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const addIndex = useCallback(
@@ -152,8 +171,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const addUniqueConstraint = useCallback(
@@ -168,23 +188,22 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         ...prev,
         uniqueConstraints: [...prev.uniqueConstraints, newConstraint],
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
-  const removeIndex = useCallback(
-    (tableId: string, indexId: string) => {
-      setDiagram((prev) => ({
-        ...prev,
-        tables: prev.tables.map((t) =>
-          t.id === tableId
-            ? { ...t, indexes: t.indexes.filter((i) => i.id !== indexId) }
-            : t,
-        ),
-      }));
-    },
-    [],
-  );
+  const removeIndex = useCallback((tableId: string, indexId: string) => {
+    setDiagram((prev) => ({
+      ...prev,
+      tables: prev.tables.map((t) =>
+        t.id === tableId
+          ? { ...t, indexes: t.indexes.filter((i) => i.id !== indexId) }
+          : t,
+      ),
+    }));
+    markDirty();
+  }, [markDirty]);
 
   const updateIndex = useCallback(
     (
@@ -205,8 +224,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const removeUniqueConstraint = useCallback((constraintId: string) => {
@@ -216,7 +236,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         (uc) => uc.id !== constraintId,
       ),
     }));
-  }, []);
+    markDirty();
+  }, [markDirty]);
 
   const updateUniqueConstraint = useCallback(
     (
@@ -229,8 +250,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
           uc.id === constraintId ? { ...uc, ...updates } : uc,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const addColumn = useCallback(
@@ -251,8 +273,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const removeColumn = useCallback(
@@ -277,8 +300,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : uc,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   const updateColumn = useCallback(
@@ -300,14 +324,17 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
+      markDirty();
     },
-    [],
+    [markDirty],
   );
 
   return {
     diagram,
+    isDirty,
     createNewDiagram,
     setDiagram: loadDiagram,
+    markClean,
     addTable,
     removeTable,
     updateTable,
