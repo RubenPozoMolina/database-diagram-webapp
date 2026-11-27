@@ -1,0 +1,62 @@
+{
+  "id": "TASK-076",
+  "type": "task",
+  "title": "Add PostgreSQL 14+ sample data to docker-compose",
+  "description": "Configure the production docker-compose.yml to start a PostgreSQL 14+ instance pre-loaded with sample data, so that PostgreSQL import and export features can be tried locally out of the box, as required by PRD §3.1 and NFR Deployment.",
+  "status": "to-do",
+  "priority": "P0",
+  "createdBy": "project-manager",
+  "assignee": "project-manager",
+  "sprint": 85,
+  "parent": "TASK-075",
+  "dependencies": [],
+  "storyPoints": null,
+  "acceptanceCriteria": [
+    "PostgreSQL 14+ image is used in docker-compose.yml",
+    "Sample SQL seed file is created under database/seed/",
+    "Seed file is mounted into PostgreSQL container on startup",
+    "Seed data includes multiple tables with columns, primary keys, foreign keys, unique constraints, and indexes",
+    "PostgreSQL service starts successfully with sample data loaded",
+    "Schema import feature can introspect the seeded sample data",
+    "Schema export feature can generate DDL against the seeded schema"
+  ],
+  "technicalNotes": "PRD §3.1 states: 'Docker Compose must also start a PostgreSQL 14 or later instance with sample data so the PostgreSQL import and export features can be tried locally.' The seed data should exercise the full range of schema objects supported in v1 (tables, columns, types, PK, FK, unique constraints, indexes).",
+  "definitionDone": [
+    "database/seed/sample-schema.sql created with representative schema objects",
+    "docker-compose.yml mounts seed file via PostgreSQL init script directory (/docker-entrypoint-initdb.d/)",
+    "PostgreSQL container starts and loads sample data without errors",
+    "Read-schema endpoint returns the seeded tables and relationships",
+    "Apply-schema endpoint can generate DDL for the seeded schema structure"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T00:00:00Z",
+      "reason": "Ticket created from PRD §3.1 - PostgreSQL sample data requirement not covered by any existing task"
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-11-27T18:23:55.077606+00:00",
+      "reason": "Planned for sprint 85",
+      "evidence": []
+    }
+  ],
+  "createdAt": "2026-11-27T00:00:00Z",
+  "updatedAt": "2026-11-27T18:23:55.077616+00:00",
+  "result": "completed",
+  "resultEvidence": [
+    "commit:608ecc4 TASK-076: add PostgreSQL 14 sample data to docker-compose",
+    "file:database/seed/sample-schema.sql (sample seed schema with tables, columns, types, PK incl. composite, FK incl. self-referencing/circular, unique constraints, indexes, reserved-word table \"order\")",
+    "file:docker-compose.yml (added postgres service using postgres:14-alpine, mounts seed file to /docker-entrypoint-initdb.d/01-sample-schema.sql:ro)",
+    "file:.env.example (documents PostgreSQL credentials POSTGRES_USER/PASSWORD/DB)",
+    "command:docker compose config (exit 0, valid compose; seed mount read-only)",
+    "command:docker compose up -d --build postgres (exit 0, postgres healthy after 3s)",
+    "command:docker compose exec -T postgres psql -U appuser -d appdb -c \"\\dt\" (exit 0, 5 tables: department, employee, employee_project, order, project)",
+    "command:POST /api/read-schema against seeded postgres (exit 0, success:true, all 5 tables introspected with columns/PK/FK/unique/indexes)",
+    "command:POST /api/apply-schema CREATE TABLE verify_t076_apply against seeded postgres (exit 0, success:true; table confirmed present via psql \\dt)"
+  ]
+}
