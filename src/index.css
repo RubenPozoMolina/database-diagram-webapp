@@ -74,6 +74,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  outline: none;
+}
+
+.diagram-canvas-container:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .diagram-canvas-wrapper {
@@ -696,6 +702,13 @@ button.add-constraint:focus-visible {
 
 .connection-form input:focus {
   outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.connection-form input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }

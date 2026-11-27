@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Column, Table } from '../types/diagram';
 
 interface CreateRelationshipModalProps {
@@ -24,6 +24,8 @@ export function CreateRelationshipModal({
   const [targetTableId, setTargetTableId] = useState<string | null>(null);
   const [targetColumnId, setTargetColumnId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const sourceTable = sourceTableId
     ? tables.find((table) => table.id === sourceTableId)
@@ -90,15 +92,43 @@ export function CreateRelationshipModal({
     Boolean(targetColumnId) &&
     sourceTableId !== targetTableId;
 
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+    }
+  };
+
+  // Focus management: save previously focused element on open, restore on close.
+  useEffect(() => {
+    if (isOpen) {
+      previousFocus.current = document.activeElement as HTMLElement | null;
+      const container = modalRef.current;
+      if (container && !container.contains(document.activeElement)) {
+        const focusable = container.querySelector<HTMLElement>('#source-table-select');
+        if (focusable) {
+          focusable.focus();
+        }
+      }
+    } else {
+      if (previousFocus.current) {
+        previousFocus.current.focus();
+        previousFocus.current = null;
+      }
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <div
+      ref={modalRef}
       className="modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Add relationship"
       onClick={onClose}
+      onKeyDown={handleKeyDown}
     >
       <div className="modal" onClick={(event) => event.stopPropagation()}>
         <div className="modal-header">

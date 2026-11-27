@@ -10,35 +10,44 @@
 
 import { test, expect } from '@playwright/test';
 
+/** Press Tab n times sequentially. */
+async function tabNTimes(page: import('@playwright/test').Page, n: number) {
+  for (let i = 0; i < n; i++) {
+    await page.keyboard.press('Tab');
+  }
+}
+
 test.describe('Keyboard navigation for core flows', () => {
   test('all header buttons are keyboard reachable with visible focus', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab through header buttons
-    await page.keyboard.press('Tab');
+    // Tab through header buttons (5 buttons: Add Table, Add Relationship,
+    // New Diagram, Export, Import)
+    await tabNTimes(page, 1);
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
 
-    await page.keyboard.press('Tab');
+    await tabNTimes(page, 1);
     await expect(page.locator('[aria-label="Add a relationship between tables"]:focus-visible')).toBeVisible();
 
-    await page.keyboard.press('Tab');
+    await tabNTimes(page, 1);
     await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
 
-    await page.keyboard.press('Tab');
+    await tabNTimes(page, 1);
     await expect(page.locator('.export-button:focus-visible')).toBeVisible();
 
-    await page.keyboard.press('Tab');
+    await tabNTimes(page, 1);
     await expect(page.locator('.import-button:focus-visible')).toBeVisible();
   });
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab to connection form
-    // Host field
-    await page.keyboard.press('Tab');
+    // Tab past 5 header buttons to reach the connection form fields.
+    await tabNTimes(page, 5);
+
+    // Host field (6th tab)
     await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
 
     // Port field
@@ -70,26 +79,34 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     // Open Add Table modal via keyboard
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab'); // Add Table button
     await page.keyboard.press('Enter'); // Activate "Add Table" button
     await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
 
-    // Focus should be in the modal
+    // Focus should be in the modal on the table name field
     await expect(page.locator('#table-name:focus-visible')).toBeVisible();
 
     // Fill table name
     await page.keyboard.type('users');
 
-    // Tab to add column button
-    await page.keyboard.press('Tab');
+    // Tab to add column button, then press Enter to add a column
+    await page.keyboard.press('Tab'); // add-column button
+    await page.keyboard.press('Enter'); // add a column
 
-    // Tab through column fields
-    await page.keyboard.press('Tab');
+    // Tab through column fields - column name input should now be focused
+    await page.keyboard.press('Tab'); // column name input
     await expect(page.locator('[placeholder="Column name"]:focus-visible')).toBeVisible();
 
-    // Submit form
+    // Fill column name
+    await page.keyboard.type('id');
+
+    // Tab through data type select, PK checkbox, then to action buttons
+    await page.keyboard.press('Tab'); // data type select
+    await page.keyboard.press('Tab'); // PK checkbox
+    await page.keyboard.press('Tab'); // Cancel button
     await page.keyboard.press('Tab'); // Create Table button
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter'); // Submit
+
     await expect(page.getByRole('region', { name: 'Table users' })).toBeVisible();
   });
 
@@ -97,27 +114,71 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     // Add two tables first
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter'); // Add Table
+    await page.keyboard.press('Tab'); // Add Table button
+    await page.keyboard.press('Enter'); // Open Add Table modal
+    await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
+    await expect(page.locator('#table-name:focus-visible')).toBeVisible();
     await page.keyboard.type('users');
-    await page.keyboard.press('Tab'); // Create Table
-    await page.keyboard.press('Enter');
-
-    await page.keyboard.press('Tab'); // Add Table again
-    await page.keyboard.press('Enter');
-    await page.keyboard.type('orders');
-    await page.keyboard.press('Tab'); // Create Table
-    await page.keyboard.press('Enter');
-
+    // Tab past add-column (no columns yet) to Create Table
+    await page.keyboard.press('Tab'); // add-column button
+    await page.keyboard.press('Tab'); // Cancel button
+    await page.keyboard.press('Tab'); // Create Table button
+    await page.keyboard.press('Enter'); // Create table
     await expect(page.getByRole('region', { name: 'Table users' })).toBeVisible();
+
+    await page.keyboard.press('Tab'); // Add Table button
+    await page.keyboard.press('Enter'); // Open Add Table modal
+    await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
+    await expect(page.locator('#table-name:focus-visible')).toBeVisible();
+    await page.keyboard.type('orders');
+    await page.keyboard.press('Tab'); // add-column button
+    await page.keyboard.press('Tab'); // Cancel button
+    await page.keyboard.press('Tab'); // Create Table button
+    await page.keyboard.press('Enter'); // Create table
     await expect(page.getByRole('region', { name: 'Table orders' })).toBeVisible();
 
     // Open Add Relationship modal
-    // Tab to Add Relationship button
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab'); // skip Add Table (already used)
-    await page.keyboard.press('Enter'); // Add Relationship
+    // Tab to Add Relationship button (2nd header button)
+    await page.keyboard.press('Tab'); // Add Table button
+    await page.keyboard.press('Tab'); // Add Relationship button
+    await page.keyboard.press('Enter'); // Open Add Relationship modal
     await expect(page.getByRole('dialog', { name: /add relationship/i })).toBeVisible();
+
+    // Focus should be on source table select
+    await expect(page.locator('#source-table-select:focus-visible')).toBeVisible();
+
+    // Select a table via keyboard
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    // Tab to source column select
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#source-column-select:focus-visible')).toBeVisible();
+
+    // Select a column
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    // Tab to target table select
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#target-table-select:focus-visible')).toBeVisible();
+
+    // Select a different table
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    // Tab to target column select
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#target-column-select:focus-visible')).toBeVisible();
+
+    // Select a column
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    // Tab to Create Relationship button and submit
+    await page.keyboard.press('Tab'); // Cancel button
+    await page.keyboard.press('Tab'); // Create Relationship button
+    await page.keyboard.press('Enter');
   });
 
   test('Export to JSON button is keyboard operable', async ({ page }) => {

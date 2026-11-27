@@ -366,7 +366,12 @@ export function App() {
             </div>
           )}
         </section>
-        <div className="diagram-canvas-container">
+        <div
+          className="diagram-canvas-container"
+          tabIndex={0}
+          role="region"
+          aria-label="Diagram canvas"
+        >
           <DiagramCanvas
             diagram={diagram}
             onTablePositionUpdate={handleTablePositionUpdate}

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Column, UniqueConstraint } from '../types/diagram';
 
 interface CreateTableModalProps {
@@ -44,6 +44,9 @@ export function CreateTableModal({
   const [columns, setColumns] = useState<Column[]>([]);
   const [uniqueConstraints, setUniqueConstraints] = useState<UniqueConstraint[]>([]);
   const [error, setError] = useState('');
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const tableNameInputRef = useRef<HTMLInputElement>(null);
 
   const addColumn = useCallback(() => {
     setColumns((prev) => [...prev, newColumn()]);
@@ -111,15 +114,46 @@ export function CreateTableModal({
     onClose();
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+    }
+  };
+
+  // Focus management: save previously focused element on open, restore on close.
+  useEffect(() => {
+    if (isOpen) {
+      previousFocus.current = document.activeElement as HTMLElement | null;
+      // Move focus into the modal: table name input has autoFocus, but ensure
+      // the modal container itself is focusable for screen readers.
+      const container = modalRef.current;
+      if (container && !container.contains(document.activeElement)) {
+        const focusable = container.querySelector<HTMLElement>('#table-name');
+        if (focusable) {
+          focusable.focus();
+        }
+      }
+    } else {
+      // Restore focus to the element that triggered the modal.
+      if (previousFocus.current) {
+        previousFocus.current.focus();
+        previousFocus.current = null;
+      }
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <div
+      ref={modalRef}
       className="modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Add table"
       onClick={onClose}
+      onKeyDown={handleKeyDown}
     >
       <div className="modal" onClick={(event) => event.stopPropagation()}>
         <div className="modal-header">
@@ -138,6 +172,7 @@ export function CreateTableModal({
             <label htmlFor="table-name">Table name</label>
             <input
               id="table-name"
+              ref={tableNameInputRef}
               type="text"
               autoFocus
               value={name}
