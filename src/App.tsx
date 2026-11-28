@@ -9,6 +9,7 @@ import { DdlPreview } from './components/DdlPreview';
 import { ConnectionForm } from './connection/ConnectionForm';
 import { CreateTableModal } from './components/CreateTableModal';
 import { CreateRelationshipModal } from './components/CreateRelationshipModal';
+import { UnsavedChangesDialog } from './components/UnsavedChangesDialog';
 import type { Column, Diagram, Table, UniqueConstraint } from './types/diagram';
 import type { ConnectionConfig, ConnectionResult } from './types';
 
@@ -21,6 +22,8 @@ export function App() {
     diagram,
     createNewDiagram,
     setDiagram,
+    isDirty,
+    markClean,
     addTable,
     addRelationship,
     addUniqueConstraint,
@@ -54,6 +57,10 @@ export function App() {
   >(new Map());
   const [importError, setImportErrorState] = useState<string | null>(null);
 
+  const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'new-diagram' | 'import' | null>(null);
+  const [pendingImportDiagram, setPendingImportDiagram] = useState<Diagram | null>(null);
+
   const handleImportError = useCallback((message: string) => {
     setImportErrorState(message);
   }, []);
@@ -85,11 +92,37 @@ export function App() {
   }, [handleConnect]);
 
   const handleNewDiagram = () => {
+    if (isDirty) {
+      setPendingAction('new-diagram');
+      setIsUnsavedDialogOpen(true);
+      return;
+    }
     createNewDiagram();
     setImportErrorState(null);
   };
 
+  const confirmDiscard = () => {
+    setIsUnsavedDialogOpen(false);
+    const action = pendingAction;
+    const importDiagram = pendingImportDiagram;
+    setPendingAction(null);
+    setPendingImportDiagram(null);
+    if (action === 'new-diagram') {
+      createNewDiagram();
+      setImportErrorState(null);
+    } else if (action === 'import' && importDiagram) {
+      setDiagram(importDiagram);
+      setImportErrorState(null);
+    }
+  };
+
   const handleImport = (importedDiagram: Diagram) => {
+    if (isDirty) {
+      setPendingAction('import');
+      setPendingImportDiagram(importedDiagram);
+      setIsUnsavedDialogOpen(true);
+      return;
+    }
     setDiagram(importedDiagram);
     setImportErrorState(null);
   };
@@ -224,6 +257,23 @@ export function App() {
   );
 
 
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isDirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isDirty]);
+
+  const handleExportComplete = () => {
+    markClean();
+  };
+
   const handleDdlExecute = useCallback((_ddl: string): void => {
     setIsDdlPreviewOpen(false);
     setDdlApplyMessage('Schema applied successfully');
@@ -239,6 +289,16 @@ export function App() {
     setDdlApplyMessage(null);
     setDdlApplyError(null);
   };
+
+  const handleCancelDiscard = () => {
+    setIsUnsavedDialogOpen(false);
+    setPendingAction(null);
+    setPendingImportDiagram(null);
+  };
+
+  const tableCount = diagram.tables.length;
+  const columnCount = diagram.tables.reduce((sum, t) => sum + t.columns.length, 0);
+  const relationshipCount = diagram.relationships.length;
 
   return (
     <div className="app">
@@ -279,7 +339,7 @@ export function App() {
           >
             New Diagram
           </button>
-          <ExportButton diagram={diagram} />
+          <ExportButton diagram={diagram} onComplete={handleExportComplete} />
           <ImportButton onImport={handleImport} onError={handleImportError} />
           {isConnected && config && (
             <>
@@ -413,6 +473,17 @@ export function App() {
             />
           )}
         </div>
+        {isUnsavedDialogOpen && (
+          <UnsavedChangesDialog
+            isOpen={isUnsavedDialogOpen}
+            onConfirm={confirmDiscard}
+            onCancel={handleCancelDiscard}
+            action={pendingAction ?? 'new-diagram'}
+            tableCount={tableCount}
+            columnCount={columnCount}
+            relationshipCount={relationshipCount}
+          />
+        )}
       </main>
     </div>
   );

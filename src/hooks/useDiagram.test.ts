@@ -728,4 +728,274 @@ describe('useDiagram', () => {
     expect(constraint.columnIds).not.toContain('c2');
     expect(constraint.columnIds).toEqual([]);
   });
+
+  /* ---- TASK-074: unsaved changes guard ---- */
+
+  it('starts with isDirty=false on a fresh diagram', () => {
+    const { result } = renderHook(() => useDiagram());
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('sets isDirty=true after adding a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    expect(result.current.isDirty).toBe(false);
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after updating a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.updateTable(tableId, { name: 'renamed' });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after adding a relationship', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+      result.current.addTable({
+        name: 'orders',
+        x: 300,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const userId = result.current.diagram.tables[0].id;
+    const orderId = result.current.diagram.tables[1].id;
+    act(() => {
+      result.current.addRelationship({
+        sourceTableId: userId,
+        targetTableId: orderId,
+      });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after removing a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.removeTable(tableId);
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after adding a column', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.addColumn(tableId, {
+        name: 'id',
+        dataType: 'integer',
+        nullable: false,
+        primaryKey: true,
+      });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after removing a column', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [
+          { id: 'c1', name: 'id', dataType: 'integer', nullable: false, primaryKey: true },
+        ],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.removeColumn(tableId, 'c1');
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after updating a column', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [
+          { id: 'c1', name: 'id', dataType: 'integer', nullable: false, primaryKey: true },
+        ],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.updateColumn(tableId, 'c1', { name: 'user_id' });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after adding a unique constraint', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.addUniqueConstraint(tableId, ['c1'], 'users_email_key');
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('sets isDirty=true after adding an index', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.addIndex(tableId, { name: 'idx_email', columnIds: [] });
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('marks clean via markClean', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.isDirty).toBe(true);
+    act(() => {
+      result.current.markClean();
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('resets isDirty=false on createNewDiagram', () => {
+    const { result } = renderHook(() => useDiagram('First'));
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+      result.current.createNewDiagram('Second');
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('resets isDirty=false on setDiagram (loadDiagram)', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.isDirty).toBe(true);
+    const fresh = {
+      id: 'fresh-id',
+      name: 'Fresh',
+      tables: [],
+      relationships: [],
+      uniqueConstraints: [],
+    };
+    act(() => {
+      result.current.setDiagram(fresh);
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
 });

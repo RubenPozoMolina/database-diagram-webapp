@@ -52,8 +52,13 @@ src/
   test/setup.ts     # Vitest setup (jest-dom matchers) (STORY-001)
 e2e/
   empty-canvas.spec.ts  # Playwright browser tests (STORY-001)
+  smoke.spec.ts         # Smoke test: app startup + JSON import + drag (TASK-072)
 Dockerfile          # Multi-stage build + nginx serve (STORY-001)
+docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075) plus a `smoke` service (TASK-079)
 docker-compose.test.yml  # Compose reference for app + tests (STORY-001)
+backend/Dockerfile.prod   # Backend container image (TASK-075)
+frontend/nginx.conf   # Nginx config: serves SPA and proxies /api to backend (TASK-075)
+.env.example          # Production deployment configuration (TASK-075)
 playwright.config.ts    # Playwright configuration (STORY-001)
 vitest.config.ts        # Root vitest configuration (trunk)
 vitest.setup.ts         # jsdom canvas context mock (trunk)
@@ -185,30 +190,142 @@ docker network rm "$NETWORK"
 
 ### Using Docker Compose
 
+Start the application (served by unprivileged nginx on port 8080, reachable by
+container name on a private network — nothing is published on the host):
+
 ```bash
-docker compose -f docker-compose.test.yml run --rm tests
+docker compose up --build --detach --wait
 ```
 
-### Running the application and smoke test
-
-The `docker-compose.yml` file starts the application with a healthcheck and provides a
-`smoke` service that exercises the main features end to end against the running application.
+Run the QA smoke test against the running application:
 
 ```bash
-# Build and start the application (detached, waits for healthcheck)
-docker compose up --build --detach --wait
-
-# Run the smoke test against the running application
 docker compose run --rm smoke
+```
 
-# Tear down everything (including volumes)
+Stop and remove the application:
+
+```bash
+docker compose down
+```
+
+Run the unit and performance test suites:
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests
+docker compose -f docker-compose.test.yml run --rm perf-tests
+```
+
+### Running the application (production)
+
+`docker-compose.yml` starts the full stack — frontend (built static app served by
+nginx), backend (Express API: test-connection, read-schema, apply-schema) and
+PostgreSQL 14+ pre-loaded with the seeded sample schema — on shared Docker
+networks, with a single `docker compose up` command (PRD §3.1, NFR Deployment).
+
+#### Start the full stack
+
+```bash
+# Copy the environment file (creates git-ignored .env; never commit it)
+cp .env.example .env
+# (optional) edit .env to set POSTGRES_PASSWORD
+
+# Build and start the full stack (detached, waits for all healthchecks)
+docker compose up --build --detach --wait
+```
+
+#### Application URL
+
+The smoke service (`scripts/smoke.sh`) verifies the running stack end to end
+using only lightweight, open-source tooling (`curl`):
+
+- the frontend application root (`http://localhost:8080/`) returns HTTP 200;
+- the backend exposes `POST /api/test-connection` (which performs a real
+  PostgreSQL connection, so a successful response also proves PostgreSQL is
+  reachable and accepting connections);
+- the backend exposes `POST /api/read-schema`;
+- the backend exposes `POST /api/apply-schema` (probed non-destructively).
+
+It exits non-zero when any check fails.
+
+Once all services are healthy, the application is available at:
+
+```
+http://localhost:8080/
+```
+
+The frontend is served by unprivileged nginx on port 8080 (published on the host).
+The backend and PostgreSQL are **not** published on the host; they are reachable
+only within the Docker network.
+
+#### Backend API endpoints
+
+The backend Express API is proxied through the frontend at `http://localhost:8080/api`:
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/test-connection` | POST | Test a PostgreSQL connection and report the server version |
+| `/api/read-schema` | POST | Introspect a PostgreSQL schema (tables, columns, keys, indexes) |
+| `/api/apply-schema` | POST | Safely apply DDL to a schema (destructive DDL rejected) |
+
+The service-based variant `POST /api/v1/connections/test` is also available on the
+backend. `GET /health` returns `{ "status": "ok" }` on the backend container.
+
+#### PostgreSQL connection parameters (seeded database)
+
+PostgreSQL 14+ runs as the `postgres` service inside the stack (port 5432,
+internal to the Docker network — not published on the host). The
+`database/seed/sample-schema.sql` file is mounted into
+`/docker-entrypoint-initdb.d/` and loads the seeded sample schema on first init.
+
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| Host | `postgres` | Docker service name; internal network only |
+| Port | `5432` | Internal; not published on the host |
+| Database | `diagrams` | Set via `POSTGRES_DB` |
+| User | `postgres` | Set via `POSTGRES_USER` |
+| Password | from `.env` | Set via `POSTGRES_PASSWORD` (default `changeme`) |
+
+Credentials are passed through environment variables (never committed). Copy
+`.env.example` to `.env` and adjust `POSTGRES_PASSWORD` before starting the stack:
+
+```bash
+cp .env.example .env
+# edit .env
+docker compose up --build --detach --wait
+```
+
+#### Smoke test
+
+Run the QA smoke test against the running application:
+
+```bash
+docker compose run --rm smoke
+```
+
+The smoke test exercises the main features end to end against the running frontend
+(app startup, JSON import/export round-trip, unsaved-changes guard).
+
+#### Teardown
+
+Stop and remove everything (including the PostgreSQL volume):
+
+```bash
 docker compose down --volumes --remove-orphans
 ```
 
-The smoke test (`e2e/smoke-export-import.spec.ts`) imports a round-trip fixture diagram,
-exports it back to JSON, and asserts the exported payload matches the original in structure
-(table names, columns, types, keys, constraints, indexes, relationships) and layout
-(canvas x/y/width/height) — the TASK-071 export→import round-trip validation feature.
+#### Verification (clean clone)
+
+From a clean clone of the repository:
+
+```bash
+cp .env.example .env
+docker compose up --build --detach --wait
+```
+
+Confirm the application is reachable at `http://localhost:8080/` and that
+`docker compose run --rm smoke` passes. Then tear down with
+`docker compose down --volumes --remove-orphans`.
 
 ### Lint
 

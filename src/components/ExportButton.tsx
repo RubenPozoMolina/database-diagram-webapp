@@ -3,9 +3,10 @@ import { serializeDiagram } from '../serialization/diagramSerializer';
 
 interface ExportButtonProps {
   diagram: Diagram;
+  onComplete?: () => void;
 }
 
-export function ExportButton({ diagram }: ExportButtonProps) {
+export function ExportButton({ diagram, onComplete }: ExportButtonProps) {
   const handleExport = () => {
     const exportPayload = serializeDiagram(diagram);
     const blob = new Blob(
@@ -29,6 +30,7 @@ export function ExportButton({ diagram }: ExportButtonProps) {
 
     // Release the blob URL once the download has been triggered.
     setTimeout(() => URL.revokeObjectURL(url), 0);
+    onComplete?.();
   };
 
   return (

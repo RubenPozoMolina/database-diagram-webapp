@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-11-27T19:44:57.168Z",
+  "ticket": "TASK-072",
+  "sprint": 83,
+  "prdRequirements": {
+    "drag-zoom-feedback-ms": 100,
+    "json-import-50-tables-ms": 1000,
+    "environment": "node:20-alpine (Docker)"
+  },
+  "results": [
+    {
+      "name": "json-import-50-tables",
+      "elapsedMs": 0.12466999999992368,
+      "thresholdMs": 1000,
+      "passed": true
+    },
+    {
+      "name": "drag-feedback-50-tables",
+      "elapsedMs": 0.02017799999998715,
+      "thresholdMs": 100,
+      "passed": true
+    },
+    {
+      "name": "canvas-render-50-tables",
+      "elapsedMs": 99.404764,
+      "thresholdMs": 200,
+      "passed": true
+    },
+    {
+      "name": "zoom-feedback-50-tables",
+      "elapsedMs": 0,
+      "thresholdMs": 100,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  }
+}

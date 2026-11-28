@@ -1,0 +1,21 @@
+# Production container for the backend API (test-connection, read-schema, apply-schema).
+# Runs as an unprivileged container reached by the frontend through Docker networking.
+FROM node:20-alpine
+
+WORKDIR /work/backend
+
+ENV npm_config_cache=/tmp/.npm
+
+# Install dependencies first (cached layer). Dev dependencies are kept because
+# the server is launched with tsx, which is a dev dependency.
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+COPY . .
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/health || exit 1
+
+CMD ["npm", "run", "start"]
