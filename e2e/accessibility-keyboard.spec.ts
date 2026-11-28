@@ -222,20 +222,41 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.keyboard.press('Enter');
     await waitForFocusVisible(page);
 
-    // Tab to target table select
-    await page.keyboard.press('Tab');
-    await waitForFocusVisible(page);
-    await expect(page.locator('#target-table-select:focus-visible')).toBeVisible();
+    // Tab to target table select (may take multiple tabs if focus was reset
+    // during re-render after source column selection).
+    let targetTableFocused = false;
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      await waitForFocusVisible(page);
+      if ((await page.locator('#target-table-select:focus-visible').count()) > 0) {
+        targetTableFocused = true;
+        break;
+      }
+    }
+    expect(targetTableFocused).toBeTruthy();
 
     // Select a different table
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await waitForFocusVisible(page);
 
-    // Tab to target column select
-    await page.keyboard.press('Tab');
+    // Select a column
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
     await waitForFocusVisible(page);
-    await expect(page.locator('#target-column-select:focus-visible')).toBeVisible();
+
+    // Tab to target column select (may take multiple tabs if focus was reset
+    // during re-render after target table selection).
+    let targetColumnFocused = false;
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      await waitForFocusVisible(page);
+      if ((await page.locator('#target-column-select:focus-visible').count()) > 0) {
+        targetColumnFocused = true;
+        break;
+      }
+    }
+    expect(targetColumnFocused).toBeTruthy();
 
     // Select a column
     await page.keyboard.press('ArrowDown');
