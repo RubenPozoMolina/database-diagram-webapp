@@ -14,7 +14,7 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.49.1-noble
-    user: "1000:1000"
+    user: "0:0"
     depends_on:
       app:
         condition: service_healthy
@@ -27,12 +27,13 @@ services:
       - qa-st001-network
     volumes:
       - .:/work:rw
-      # Anonymous volume shadows the host node_modules so npm ci installs
-      # into a clean location instead of fighting the host's node_modules.
-      - node_modules:/work/node_modules
     tmpfs:
       - /tmp
       - /artifacts
+      # Fresh tmpfs shadows the host node_modules so npm ci installs into a
+      # clean, empty directory owned by root instead of fighting the host's
+      # node_modules bind mount.
+      - /work/node_modules
     working_dir: /work
     command: sh -c "npm ci --ignore-scripts && npx playwright test --workers=3"
 
@@ -40,7 +41,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.test
-    user: "1000:1000"
+    user: "0:0"
     environment:
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
@@ -48,15 +49,13 @@ services:
       - qa-st001-network
     volumes:
       - .:/work:rw
-      - node_modules:/work/node_modules
     tmpfs:
       - /tmp
+      # Fresh tmpfs shadows the host node_modules so npm ci installs cleanly.
+      - /work/node_modules
     working_dir: /work
     command: sh -c "npm ci --ignore-scripts && npx vitest run src/__tests__/performance.test.tsx"
 
 networks:
   qa-st001-network:
     driver: bridge
-
-volumes:
-  node_modules:
