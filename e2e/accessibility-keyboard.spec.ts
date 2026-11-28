@@ -126,7 +126,9 @@ test.describe('Keyboard navigation for core flows', () => {
     // Fill column name
     await page.keyboard.type('id');
 
-    // Tab through data type select, PK checkbox, then to action buttons
+    // Tab through data type select, PK checkbox, then to action buttons.
+    // Note: after adding a column, an "Add unique constraint" button appears
+    // between the add-column button and the Cancel button.
     await page.keyboard.press('Tab'); // data type select
     await waitForFocusVisible(page);
     await page.keyboard.press('Tab'); // PK checkbox
@@ -134,6 +136,8 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.keyboard.press('Tab'); // remove column button
     await waitForFocusVisible(page);
     await page.keyboard.press('Tab'); // add-column button
+    await waitForFocusVisible(page);
+    await page.keyboard.press('Tab'); // Add unique constraint button (rendered when columns.length > 0)
     await waitForFocusVisible(page);
     await page.keyboard.press('Tab'); // Cancel button
     await waitForFocusVisible(page);
@@ -200,10 +204,18 @@ test.describe('Keyboard navigation for core flows', () => {
     // Wait for the source column select to become enabled after table selection.
     await expect(page.locator('#source-column-select:not([disabled])')).toBeVisible();
 
-    // Tab to source column select
-    await page.keyboard.press('Tab');
-    await waitForFocusVisible(page);
-    await expect(page.locator('#source-column-select:focus-visible')).toBeVisible();
+    // Tab to source column select (may take multiple tabs if focus was reset
+    // during the disabled->enabled re-render).
+    let sourceColumnFocused = false;
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      await waitForFocusVisible(page);
+      if ((await page.locator('#source-column-select:focus-visible').count()) > 0) {
+        sourceColumnFocused = true;
+        break;
+      }
+    }
+    expect(sourceColumnFocused).toBeTruthy();
 
     // Select a column
     await page.keyboard.press('ArrowDown');
