@@ -22,10 +22,14 @@ services:
       - BASE_URL=http://app:8080
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
     networks:
       - qa-st001-network
     volumes:
       - .:/work:rw
+      # Anonymous volume shadows the host node_modules so npm ci installs
+      # into a clean location instead of fighting the host's node_modules.
+      - node_modules:/work/node_modules
     tmpfs:
       - /tmp
       - /artifacts
@@ -44,6 +48,7 @@ services:
       - qa-st001-network
     volumes:
       - .:/work:rw
+      - node_modules:/work/node_modules
     tmpfs:
       - /tmp
     working_dir: /work
@@ -52,3 +57,6 @@ services:
 networks:
   qa-st001-network:
     driver: bridge
+
+volumes:
+  node_modules:
