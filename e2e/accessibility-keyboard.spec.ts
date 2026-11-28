@@ -110,9 +110,16 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.keyboard.press('Enter'); // add a column
     await waitForFocusVisible(page);
 
-    // Focus is still on add-column button; Shift+Tab back to the newly added
-    // column name input which appears before add-column in the DOM.
-    await page.keyboard.press('Shift+Tab');
+    // Focus is still on add-column button; Shift+Tab back through the
+    // newly added column row (remove button, PK checkbox, data type select)
+    // to reach the column name input which appears first in the DOM row.
+    await page.keyboard.press('Shift+Tab'); // remove column button
+    await waitForFocusVisible(page);
+    await page.keyboard.press('Shift+Tab'); // PK checkbox
+    await waitForFocusVisible(page);
+    await page.keyboard.press('Shift+Tab'); // data type select
+    await waitForFocusVisible(page);
+    await page.keyboard.press('Shift+Tab'); // column name input
     await waitForFocusVisible(page);
     await expect(page.locator('[placeholder="Column name"]:focus-visible')).toBeVisible();
 
@@ -190,6 +197,8 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await waitForFocusVisible(page);
+    // Wait for the source column select to become enabled after table selection.
+    await expect(page.locator('#source-column-select:not([disabled])')).toBeVisible();
 
     // Tab to source column select
     await page.keyboard.press('Tab');
@@ -246,10 +255,13 @@ test.describe('Keyboard navigation for core flows', () => {
     }
     expect(focused).toBeTruthy();
 
+    // Download should start (triggered by click).
+    // Register the download listener BEFORE pressing Enter so the event
+    // is not missed (Playwright dispatches download synchronously on click).
+    const downloadPromise = page.waitForEvent('download');
     await page.keyboard.press('Enter');
 
-    // Download should start (triggered by click)
-    const download = await page.waitForEvent('download');
+    const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.json$/);
   });
 
