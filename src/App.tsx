@@ -426,7 +426,7 @@ export function App() {
             </div>
           )}
         </section>
-        <div className="diagram-canvas-container" tabIndex={0}>
+        <div className="diagram-canvas-container">
           <DiagramCanvas
             diagram={diagram}
             onTablePositionUpdate={handleTablePositionUpdate}
