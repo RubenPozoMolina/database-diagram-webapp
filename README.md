@@ -220,23 +220,21 @@ docker compose -f docker-compose.test.yml run --rm perf-tests
 
 `docker-compose.yml` starts the full stack — frontend (built static app served by
 nginx), backend (Express API: test-connection, read-schema, apply-schema) and
-PostgreSQL 14+ with sample data — on a shared Docker network, with a single
-`docker compose up` command (PRD §3.1, NFR Deployment).
+PostgreSQL 14+ pre-loaded with the seeded sample schema — on shared Docker
+networks, with a single `docker compose up` command (PRD §3.1, NFR Deployment).
+
+#### Start the full stack
 
 ```bash
+# Copy the environment file (creates git-ignored .env; never commit it)
+cp .env.example .env
+# (optional) edit .env to set POSTGRES_PASSWORD
+
 # Build and start the full stack (detached, waits for all healthchecks)
 docker compose up --build --detach --wait
-
-# The application is available at http://localhost:8080/
-# Backend API is proxied through the frontend at http://localhost:8080/api
-#   (POST /api/v1/connections/test, POST /api/read-schema, POST /api/apply-schema)
-
-# Run the smoke test against the running application
-docker compose run --rm smoke
-
-# Tear down everything (including the PostgreSQL volume)
-docker compose down --volumes --remove-orphans
 ```
+
+#### Application URL
 
 The smoke service (`scripts/smoke.sh`) verifies the running stack end to end
 using only lightweight, open-source tooling (`curl`):
@@ -250,10 +248,46 @@ using only lightweight, open-source tooling (`curl`):
 
 It exits non-zero when any check fails.
 
-#### Configuration
+Once all services are healthy, the application is available at:
 
-Database credentials are passed through environment variables (never committed).
-Copy `.env.example` to `.env` and adjust the passwords before starting the stack:
+```
+http://localhost:8080/
+```
+
+The frontend is served by unprivileged nginx on port 8080 (published on the host).
+The backend and PostgreSQL are **not** published on the host; they are reachable
+only within the Docker network.
+
+#### Backend API endpoints
+
+The backend Express API is proxied through the frontend at `http://localhost:8080/api`:
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/test-connection` | POST | Test a PostgreSQL connection and report the server version |
+| `/api/read-schema` | POST | Introspect a PostgreSQL schema (tables, columns, keys, indexes) |
+| `/api/apply-schema` | POST | Safely apply DDL to a schema (destructive DDL rejected) |
+
+The service-based variant `POST /api/v1/connections/test` is also available on the
+backend. `GET /health` returns `{ "status": "ok" }` on the backend container.
+
+#### PostgreSQL connection parameters (seeded database)
+
+PostgreSQL 14+ runs as the `postgres` service inside the stack (port 5432,
+internal to the Docker network — not published on the host). The
+`database/seed/sample-schema.sql` file is mounted into
+`/docker-entrypoint-initdb.d/` and loads the seeded sample schema on first init.
+
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| Host | `postgres` | Docker service name; internal network only |
+| Port | `5432` | Internal; not published on the host |
+| Database | `diagrams` | Set via `POSTGRES_DB` |
+| User | `postgres` | Set via `POSTGRES_USER` |
+| Password | from `.env` | Set via `POSTGRES_PASSWORD` (default `changeme`) |
+
+Credentials are passed through environment variables (never committed). Copy
+`.env.example` to `.env` and adjust `POSTGRES_PASSWORD` before starting the stack:
 
 ```bash
 cp .env.example .env
@@ -261,9 +295,37 @@ cp .env.example .env
 docker compose up --build --detach --wait
 ```
 
-The backend reaches PostgreSQL via the `postgres` service name and the frontend
-reaches the backend via the `backend` service name (nginx proxy), so no database
-or backend port is published on the host.
+#### Smoke test
+
+Run the QA smoke test against the running application:
+
+```bash
+docker compose run --rm smoke
+```
+
+The smoke test exercises the main features end to end against the running frontend
+(app startup, JSON import/export round-trip, unsaved-changes guard).
+
+#### Teardown
+
+Stop and remove everything (including the PostgreSQL volume):
+
+```bash
+docker compose down --volumes --remove-orphans
+```
+
+#### Verification (clean clone)
+
+From a clean clone of the repository:
+
+```bash
+cp .env.example .env
+docker compose up --build --detach --wait
+```
+
+Confirm the application is reachable at `http://localhost:8080/` and that
+`docker compose run --rm smoke` passes. Then tear down with
+`docker compose down --volumes --remove-orphans`.
 
 ### Lint
 
