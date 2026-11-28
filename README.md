@@ -54,7 +54,7 @@ e2e/
   empty-canvas.spec.ts  # Playwright browser tests (STORY-001)
   smoke.spec.ts         # Smoke test: app startup + JSON import + drag (TASK-072)
 Dockerfile          # Multi-stage build + nginx serve (STORY-001)
-docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075) / app + smoke test (TASK-072)
+docker-compose.yml  # Production: frontend + backend + PostgreSQL 14+ (TASK-075) plus a `smoke` service (TASK-079)
 docker-compose.test.yml  # Compose reference for app + tests (STORY-001)
 backend/Dockerfile.prod   # Backend container image (TASK-075)
 frontend/nginx.conf   # Nginx config: serves SPA and proxies /api to backend (TASK-075)
@@ -238,10 +238,17 @@ docker compose run --rm smoke
 docker compose down --volumes --remove-orphans
 ```
 
-The smoke test (`e2e/smoke-export-import.spec.ts`) imports a round-trip fixture diagram,
-exports it back to JSON, and asserts the exported payload matches the original in structure
-(table names, columns, types, keys, constraints, indexes, relationships) and layout
-(canvas x/y/width/height) — the TASK-071 export→import round-trip validation feature.
+The smoke service (`scripts/smoke.sh`) verifies the running stack end to end
+using only lightweight, open-source tooling (`curl`):
+
+- the frontend application root (`http://localhost:8080/`) returns HTTP 200;
+- the backend exposes `POST /api/test-connection` (which performs a real
+  PostgreSQL connection, so a successful response also proves PostgreSQL is
+  reachable and accepting connections);
+- the backend exposes `POST /api/read-schema`;
+- the backend exposes `POST /api/apply-schema` (probed non-destructively).
+
+It exits non-zero when any check fails.
 
 #### Configuration
 

@@ -116,29 +116,31 @@ services:
       start_period: 5s
       retries: 5
 
-  # QA smoke test: exercises the main features end to end against the running
-  # frontend. Not part of the production stack.
+  # QA smoke test: verifies the running stack end to end using lightweight,
+  # open-source tooling (curl only). Runs as part of `docker compose up` and is
+  # runnable via `docker compose run --rm smoke`. Exits non-zero when any check
+  # fails. Publishes no host ports.
   smoke:
-    image: mcr.microsoft.com/playwright:v1.49.1-noble
+    image: curlimages/curl:8.10.1
     user: "1000:1000"
+    profiles:
+      - smoke
     depends_on:
       frontend:
         condition: service_healthy
+      backend:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     environment:
-      - BASE_URL=http://frontend:8080
+      - PGPASSWORD=${PGPASSWORD:-changeme}
       - HOME=/tmp
-      - npm_config_cache=/tmp/.npm
     networks:
       - app-network
-      - qa-main-network
-      - smoke-network
     volumes:
-      - .:/work:rw
-      - ./qa-artifacts:/artifacts
-    tmpfs:
-      - /tmp
+      - ./scripts/smoke.sh:/work/scripts/smoke.sh:ro
     working_dir: /work
-    command: sh -c "npm ci --ignore-scripts && npx playwright test e2e/smoke.spec.ts --workers=1 --reporter=line && npx playwright test --project=chromium e2e/smoke-export-import.spec.ts e2e/unsaved-changes-guard.spec.ts"
+    command: sh /work/scripts/smoke.sh
 
 networks:
   app-network:
