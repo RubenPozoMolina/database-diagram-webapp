@@ -35,7 +35,7 @@ services:
       # node_modules bind mount.
       - /work/node_modules
     working_dir: /work
-    command: sh -c "npm ci --ignore-scripts && npx playwright test --workers=3"
+    command: sh -c "npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=3"
 
   perf-tests:
     build:
