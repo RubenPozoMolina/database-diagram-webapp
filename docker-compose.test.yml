@@ -6,7 +6,7 @@ services:
     networks:
       - qa-st001-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 3s
       start_period: 5s
@@ -14,7 +14,7 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.49.1-noble
-    user: "1000:1000"
+    user: "0:0"
     depends_on:
       app:
         condition: service_healthy
@@ -22,6 +22,7 @@ services:
       - BASE_URL=http://app:8080
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
     networks:
       - qa-st001-network
     volumes:
@@ -29,14 +30,18 @@ services:
     tmpfs:
       - /tmp
       - /artifacts
+      # Fresh tmpfs shadows the host node_modules so npm ci installs into a
+      # clean, empty directory owned by root instead of fighting the host's
+      # node_modules bind mount.
+      - /work/node_modules
     working_dir: /work
-    command: sh -c "npm ci --ignore-scripts && npx playwright test --workers=3"
+    command: sh -c "npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=3"
 
   perf-tests:
     build:
       context: .
       dockerfile: Dockerfile.test
-    user: "1000:1000"
+    user: "0:0"
     environment:
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
@@ -46,6 +51,8 @@ services:
       - .:/work:rw
     tmpfs:
       - /tmp
+      # Fresh tmpfs shadows the host node_modules so npm ci installs cleanly.
+      - /work/node_modules
     working_dir: /work
     command: sh -c "npm ci --ignore-scripts && npx vitest run src/__tests__/performance.test.tsx"
 
