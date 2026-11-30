@@ -232,6 +232,23 @@ export function TableNode({
     onColumnPositionUpdate(table.id, columnPositions);
   }, [table.id, columnIds, onColumnPositionUpdate]);
 
+  // Click-to-select: on mouse up, treat a pure click (no meaningful movement)
+  // as a table selection.
+  const handleTableMouseUp = useCallback(
+    (event: Event) => {
+      if (!clickStartRef.current) return;
+      const mouseEvent = event as MouseEvent;
+      const dx = Math.abs(mouseEvent.clientX - clickStartRef.current.clientX);
+      const dy = Math.abs(mouseEvent.clientY - clickStartRef.current.clientY);
+      // A pure click: pointer did not move meaningfully between press and release.
+      if (dx < 4 && dy < 4 && onSelect) {
+        onSelect(table.id);
+      }
+      clickStartRef.current = null;
+    },
+    [table.id, onSelect],
+  );
+
   // Drag: follow the mouse and report the new position to the diagram so the
   // canvas updates when a table is moved.
   React.useEffect(() => {
@@ -327,23 +344,6 @@ export function TableNode({
       editingIndex,
       editingConstraint,
     ],
-  );
-
-  /* ---- Click-to-select ---- */
-
-  const handleTableMouseUp = useCallback(
-    (event: Event) => {
-      if (!clickStartRef.current) return;
-      const mouseEvent = event as MouseEvent;
-      const dx = Math.abs(mouseEvent.clientX - clickStartRef.current.clientX);
-      const dy = Math.abs(mouseEvent.clientY - clickStartRef.current.clientY);
-      // A pure click: pointer did not move meaningfully between press and release.
-      if (dx < 4 && dy < 4 && onSelect) {
-        onSelect(table.id);
-      }
-      clickStartRef.current = null;
-    },
-    [table.id, onSelect],
   );
 
   const handleResizeMouseDown = useCallback(
