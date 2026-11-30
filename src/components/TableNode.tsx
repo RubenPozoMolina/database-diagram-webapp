@@ -63,7 +63,7 @@ export function TableNode({
   const [nameInput, setNameInput] = useState(table.name);
   const [editingColumn, setEditingColumn] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<string | null>(null);
-  const [confirmDeleteTable, setConfirmDeleteTable] = useState(false);
+  const [isConfirmDeleteTable, setIsConfirmDeleteTable] = useState(false);
   const [confirmRemoveColumnId, setConfirmRemoveColumnId] = useState<string | null>(
     null,
   );
@@ -187,13 +187,13 @@ export function TableNode({
 
   /* ---- Delete ---- */
   const confirmDeleteTable = useCallback(() => {
-    setConfirmDeleteTable(true);
-  }, [setConfirmDeleteTable]);
+    setIsConfirmDeleteTable(true);
+  }, [setIsConfirmDeleteTable]);
 
   const handleConfirmDeleteTable = useCallback(() => {
-    setConfirmDeleteTable(false);
+    setIsConfirmDeleteTable(false);
     onDeleteTable(table.id);
-  }, [table.id, onDeleteTable, setConfirmDeleteTable]);
+  }, [table.id, onDeleteTable, setIsConfirmDeleteTable]);
 
   React.useEffect(() => {
     window.addEventListener('pointermove', handleDragMove);
@@ -959,11 +959,11 @@ export function TableNode({
         aria-roledescription="resize handle"
       />
     </div>
-    {confirmDeleteTable && (
+    {isConfirmDeleteTable && (
       <UnsavedChangesDialog
-        isOpen={confirmDeleteTable}
+        isOpen={isConfirmDeleteTable}
         onConfirm={handleConfirmDeleteTable}
-        onCancel={() => setConfirmDeleteTable(false)}
+        onCancel={() => setIsConfirmDeleteTable(false)}
         action="delete-table"
         itemName={table.name}
         tableCount={table.columns.length}
