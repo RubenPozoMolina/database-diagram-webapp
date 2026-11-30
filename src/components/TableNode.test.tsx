@@ -1297,8 +1297,8 @@ describe('TableNode', () => {
   it('renders a collapse/expand toggle button in the table header', () => {
     const table = makeTable({
       columns: [
-        makeColumn({ id: 'c1', name: 'id', primaryKey: true }),
-        makeColumn({ id: 'c2', name: 'email', primaryKey: false }),
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
       ],
     });
     renderTableNode(table);
@@ -1313,8 +1313,8 @@ describe('TableNode', () => {
   it('collapses the table to show only its name and keys', () => {
     const table = makeTable({
       columns: [
-        makeColumn({ id: 'c1', name: 'id', primaryKey: true }),
-        makeColumn({ id: 'c2', name: 'email', primaryKey: false }),
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
       ],
     });
     renderTableNode(table);
@@ -1331,8 +1331,8 @@ describe('TableNode', () => {
   it('expands a collapsed table to show the full column list again', () => {
     const table = makeTable({
       columns: [
-        makeColumn({ id: 'c1', name: 'id', primaryKey: true }),
-        makeColumn({ id: 'c2', name: 'email', primaryKey: false }),
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
       ],
     });
     renderTableNode(table);
