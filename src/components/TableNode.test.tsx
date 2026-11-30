@@ -439,7 +439,7 @@ describe('TableNode', () => {
     expect(onRemoveColumn).not.toHaveBeenCalled();
 
     // Confirm deletion.
-    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onRemoveColumn).toHaveBeenCalledWith('t1', 'c1');
   });
 
@@ -468,7 +468,7 @@ describe('TableNode', () => {
     expect(onDeleteTable).not.toHaveBeenCalled();
 
     // Confirm deletion.
-    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onDeleteTable).toHaveBeenCalledWith('t1');
   });
 
@@ -494,7 +494,7 @@ describe('TableNode', () => {
     expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
 
     // Cancel should dismiss the dialog without deleting.
-    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cancel and keep editing/i }));
     expect(screen.queryByRole('dialog', { name: /Confirm deletion/i })).not.toBeInTheDocument();
     expect(onDeleteTable).not.toHaveBeenCalled();
   });
