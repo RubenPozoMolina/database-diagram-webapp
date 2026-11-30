@@ -191,7 +191,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     const canvas = page.locator('.diagram-canvas-wrapper');
     await expect(canvas).toBeVisible();
 
-    await page.dispatchEvent('drop', '.diagram-canvas-wrapper', {
+    await page.dispatchEvent('.diagram-canvas-wrapper', 'drop', {
       dataTransfer: {
         files: [
           {
