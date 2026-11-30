@@ -541,22 +541,23 @@ export function TableNode({
   );
 
   return (
-    <div
-      ref={ref}
-      className="table-node"
-      style={{
-        left: table.x,
-        top: table.y,
-        width: table.width,
-        height: table.height,
-        cursor: isDragging ? 'grabbing' : 'grab',
-        touchAction: 'none',
-      }}
-      role="region"
-      aria-label={`Table ${table.name}`}
-      aria-grabbed={isDragging}
-      onMouseDown={handleTableMouseDown}
-    >
+    <>
+      <div
+        ref={ref}
+        className="table-node"
+        style={{
+          left: table.x,
+          top: table.y,
+          width: table.width,
+          height: table.height,
+          cursor: isDragging ? 'grabbing' : 'grab',
+          touchAction: 'none',
+        }}
+        role="region"
+        aria-label={`Table ${table.name}`}
+        aria-grabbed={isDragging}
+        onMouseDown={handleTableMouseDown}
+      >
       <div
         className="table-header"
         onDoubleClick={() => setEditingName(true)}
@@ -985,5 +986,6 @@ export function TableNode({
         impactDetails={buildColumnImpactDetails(confirmRemoveColumnId!)}
       />
     )}
+    </>
   );
 }
