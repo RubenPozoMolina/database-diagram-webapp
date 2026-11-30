@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Column,
   createColumn,
@@ -90,7 +90,11 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   // history here avoids the duplicate-history bug that StrictMode causes
   // when pushHistory is called inside a setState functional updater.
   const diagramRef = useRef(diagram);
-  diagramRef.current = diagram;
+
+  // Keep the ref in sync with the latest diagram after every render.
+  useEffect(() => {
+    diagramRef.current = diagram;
+  }, [diagram]);
 
   // History stacks for undo/redo. `past` holds previous diagram states
   // (most recent at the end), `future` holds states that were undone
@@ -142,22 +146,19 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
    */
   const mutate = useCallback(
     (updater: (prev: Diagram) => Diagram) => {
-      setDiagramState((prev) => {
-        const next = updater(prev);
-        markDirty();
-        return next;
-      });
+      pushHistory(diagramRef.current);
+      setDiagramState((prev) => updater(prev));
+      markDirty();
     },
-    [markDirty],
+    [pushHistory, markDirty],
   );
 
   const undo = useCallback(() => {
-    console.log('[DEBUG] undo: past.length=', past.current.length, 'diagramRef.current.tables.length=', diagramRef.current.tables.length);
     if (past.current.length === 0) return;
     future.current.push(diagramRef.current);
     const previous = past.current.pop()!;
-    console.log('[DEBUG] undo: popped past entry tables.length=', previous.tables.length, 'remaining past.length=', past.current.length);
     setDiagramState(previous);
+    markDirty();
   }, []);
 
   const redo = useCallback(() => {
@@ -165,6 +166,7 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     past.current.push(diagramRef.current);
     const next = future.current.pop()!;
     setDiagramState(next);
+    markDirty();
   }, []);
 
   const canUndo = past.current.length > 0;
@@ -172,13 +174,13 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const addTable = useCallback(
     (table: Omit<Table, 'id'>) => {
-      console.log('[DEBUG] addTable: diagramRef.current.tables.length=', diagramRef.current.tables.length);
-      pushHistory(diagramRef.current);
-      const newTable: Table = { ...table, id: crypto.randomUUID() };
-      mutate((prev) => ({
-        ...prev,
-        tables: [...prev.tables, newTable],
-      }));
+      mutate((prev) => {
+        const newTable: Table = { ...table, id: crypto.randomUUID() };
+        return {
+          ...prev,
+          tables: [...prev.tables, newTable],
+        };
+      });
     },
     [mutate],
   );
@@ -212,7 +214,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const addRelationship = useCallback(
     (relationship: Omit<Relationship, 'id'>) => {
-      pushHistory(diagramRef.current);
       const newRelationship: Relationship = {
         ...relationship,
         id: crypto.randomUUID(),
@@ -243,7 +244,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       if (currentTable && currentTable.x === position.x && currentTable.y === position.y) {
         return;
       }
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
@@ -256,7 +256,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const addIndex = useCallback(
     (tableId: string, index: Omit<Index, 'id' | 'tableId'>) => {
-      pushHistory(diagramRef.current);
       const newIndex: Index = createIndex(
         crypto.randomUUID(),
         tableId,
@@ -277,7 +276,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const addUniqueConstraint = useCallback(
     (tableId: string, columnIds: string[], name?: string) => {
-      pushHistory(diagramRef.current);
       const newConstraint: UniqueConstraint = createUniqueConstraint(
         crypto.randomUUID(),
         tableId,
@@ -356,7 +354,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const addColumn = useCallback(
     (tableId: string, column: Omit<Column, 'id'>) => {
-      pushHistory(diagramRef.current);
       const newColumn: Column = createColumn(
         crypto.randomUUID(),
         column.name,
