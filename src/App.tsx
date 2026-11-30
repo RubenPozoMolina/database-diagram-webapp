@@ -40,6 +40,12 @@ export function App() {
     updateColumn,
     removeUniqueConstraint,
     updateUniqueConstraint,
+    selectTable,
+    selectAllTables,
+    clearSelection,
+    alignTables,
+    autoArrangeTables,
+    selectedTableIds,
   } = useDiagram();
 
   const {
@@ -157,6 +163,17 @@ export function App() {
     },
     [updateTablePosition],
   );
+
+  const handleTableSelect = useCallback(
+    (tableId: string) => {
+      selectTable(tableId);
+    },
+    [selectTable],
+  );
+
+  const handleCanvasClick = useCallback(() => {
+    clearSelection();
+  }, [clearSelection]);
 
   const handleColumnPositionUpdate = useCallback(
     (tableId: string, positions: Map<string, { x: number; y: number }>) => {
@@ -355,6 +372,47 @@ export function App() {
           >
             Add Relationship
           </button>
+          {/* ---- FR-16: multi-select, align, auto-arrange ---- */}
+          <button
+            type="button"
+            className="select-all-button"
+            onClick={selectAllTables}
+            aria-label="Select all tables on the canvas"
+          >
+            Select All
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('left')}
+            aria-label="Align selected tables to the left"
+          >
+            Align Left
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('center')}
+            aria-label="Align selected tables to the center"
+          >
+            Align Center
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('right')}
+            aria-label="Align selected tables to the right"
+          >
+            Align Right
+          </button>
+          <button
+            type="button"
+            className="auto-arrange-button"
+            onClick={autoArrangeTables}
+            aria-label="Auto-arrange selected tables in a grid"
+          >
+            Auto Arrange
+          </button>
           <button
             type="button"
             className="undo-button"
@@ -488,6 +546,9 @@ export function App() {
             onRemoveUniqueConstraint={handleRemoveUniqueConstraint}
             onUpdateUniqueConstraint={handleUpdateUniqueConstraint}
             columnPositions={columnPositions}
+            selectedTableIds={selectedTableIds}
+            onTableSelect={handleTableSelect}
+            onCanvasClick={handleCanvasClick}
             style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}
           />
           {isAddTableModalOpen && (

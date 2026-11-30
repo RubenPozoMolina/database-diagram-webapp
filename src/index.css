@@ -174,6 +174,60 @@ body {
   outline-offset: 2px;
 }
 
+/* Collapse / expand table toggle button (FR-17). */
+.collapse-table {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.collapse-table:hover {
+  background: #e5e7eb;
+}
+.collapse-table:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Keys-only view shown when a table is collapsed (FR-17). */
+.table-keys-only {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+.keys-only-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.7rem;
+  flex: 0 0 auto;
+}
+.pk-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.pk-key:hover {
+  background: #f1f5f9;
+}
+
 .table-node:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

@@ -726,4 +726,262 @@ describe('useDiagram - undo/redo (FR-15)', () => {
     expect(result.current.canUndo).toBe(false);
     expect(result.current.canRedo).toBe(false);
   });
+
+  /* ---- FR-16: multi-select, align, auto-arrange ---- */
+
+  describe('multi-selection', () => {
+    it('starts with an empty selection', () => {
+      const { result } = renderHook(() => useDiagram());
+      expect(result.current.selectedTableIds).toEqual(new Set());
+    });
+
+    it('selects a single table', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({
+          name: 'users',
+          x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [],
+        });
+      });
+      const tableId = result.current.diagram.tables[0].id;
+      act(() => {
+        result.current.selectTable(tableId);
+      });
+      expect(result.current.selectedTableIds.has(tableId)).toBe(true);
+    });
+
+    it('selecting a new table replaces the previous selection (single select)', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'orders', x: 300, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      const userId = result.current.diagram.tables[0].id;
+      const orderId = result.current.diagram.tables[1].id;
+      act(() => {
+        result.current.selectTable(userId);
+        result.current.selectTable(orderId);
+      });
+      expect(result.current.selectedTableIds.has(userId)).toBe(false);
+      expect(result.current.selectedTableIds.has(orderId)).toBe(true);
+      expect(result.current.selectedTableIds.size).toBe(1);
+    });
+
+    it('multi-select adds to selection without replacing', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'orders', x: 300, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      const userId = result.current.diagram.tables[0].id;
+      const orderId = result.current.diagram.tables[1].id;
+      act(() => {
+        result.current.selectTable(userId);
+        result.current.selectTable(orderId, true);
+      });
+      expect(result.current.selectedTableIds.has(userId)).toBe(true);
+      expect(result.current.selectedTableIds.has(orderId)).toBe(true);
+      expect(result.current.selectedTableIds.size).toBe(2);
+    });
+
+    it('multi-select toggles a table off when already selected', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      const tableId = result.current.diagram.tables[0].id;
+      act(() => {
+        result.current.selectTable(tableId);
+        result.current.selectTable(tableId, true);
+      });
+      expect(result.current.selectedTableIds.has(tableId)).toBe(false);
+      expect(result.current.selectedTableIds.size).toBe(0);
+    });
+
+    it('selectAllTables selects all tables', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'orders', x: 300, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      act(() => {
+        result.current.selectAllTables();
+      });
+      expect(result.current.selectedTableIds.size).toBe(2);
+      expect(result.current.selectedTableIds.has(result.current.diagram.tables[0].id)).toBe(true);
+      expect(result.current.selectedTableIds.has(result.current.diagram.tables[1].id)).toBe(true);
+    });
+
+    it('clearSelection empties the selection', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.selectAllTables();
+      });
+      act(() => {
+        result.current.clearSelection();
+      });
+      expect(result.current.selectedTableIds.size).toBe(0);
+    });
+  });
+
+  describe('alignTables', () => {
+    function addThreeTables(result: ReturnType<typeof renderHook>['current']) {
+      act(() => {
+        result.current.addTable({ name: 'a', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'b', x: 300, y: 100, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'c', x: 150, y: 200, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      return {
+        a: result.current.diagram.tables[0].id,
+        b: result.current.diagram.tables[1].id,
+        c: result.current.diagram.tables[2].id,
+      };
+    }
+
+    it('aligns selected tables to the left (min x)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, b, c } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(b, true);
+        result.current.selectTable(c, true);
+        result.current.alignTables('left');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tb = tables.find((t) => t.id === b)!;
+      const tc = tables.find((t) => t.id === c)!;
+      expect(ta.x).toBe(0);
+      expect(tb.x).toBe(0);
+      expect(tc.x).toBe(0);
+    });
+
+    it('aligns selected tables to the right (max right edge)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, b } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(b, true);
+        result.current.alignTables('right');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tb = tables.find((t) => t.id === b)!;
+      // b has x=300, width=220 => right edge at 520; a moves to 520-220=300
+      expect(tb.x).toBe(300);
+      expect(ta.x).toBe(300);
+    });
+
+    it('aligns selected tables to center (average center x)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, b } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(b, true);
+        result.current.alignTables('center');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tb = tables.find((t) => t.id === b)!;
+      // Both should have the same center x: (0+110 + 300+110) / 2 = 260 => x = 260-110 = 150
+      expect(ta.x).toBeCloseTo(150);
+      expect(tb.x).toBeCloseTo(150);
+    });
+
+    it('aligns selected tables to the top (min y)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, c } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(c, true);
+        result.current.alignTables('top');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tc = tables.find((t) => t.id === c)!;
+      expect(ta.y).toBe(0);
+      expect(tc.y).toBe(0);
+    });
+
+    it('aligns selected tables to the bottom (max bottom edge)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, c } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(c, true);
+        result.current.alignTables('bottom');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tc = tables.find((t) => t.id === c)!;
+      // c has y=200, height=120 => bottom at 320; a moves to 320-120=200
+      expect(tc.y).toBe(200);
+      expect(ta.y).toBe(200);
+    });
+
+    it('aligns selected tables to middle (average center y)', () => {
+      const { result } = renderHook(() => useDiagram());
+      const { a, c } = addThreeTables(result);
+      act(() => {
+        result.current.selectTable(a);
+        result.current.selectTable(c, true);
+        result.current.alignTables('middle');
+      });
+      const tables = result.current.diagram.tables;
+      const ta = tables.find((t) => t.id === a)!;
+      const tc = tables.find((t) => t.id === c)!;
+      // Average center y: (0+60 + 200+60) / 2 = 160 => y = 160-60 = 100
+      expect(ta.y).toBeCloseTo(100);
+      expect(tc.y).toBeCloseTo(100);
+    });
+
+    it('does nothing when no tables are selected', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 50, y: 50, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.alignTables('left');
+      });
+      const table = result.current.diagram.tables[0];
+      expect(table.x).toBe(50);
+      expect(table.y).toBe(50);
+    });
+  });
+
+  describe('autoArrangeTables', () => {
+    it('arranges selected tables in a grid', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'a', x: 0, y: 0, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'b', x: 300, y: 100, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.addTable({ name: 'c', x: 150, y: 200, width: 220, height: 120, columns: [], indexes: [] });
+      });
+      act(() => {
+        result.current.selectAllTables();
+        result.current.autoArrangeTables();
+      });
+      const tables = result.current.diagram.tables;
+      // 3 tables, cols = ceil(sqrt(3)) = 2
+      // Table 0: row 0, col 0 => x=100, y=100
+      // Table 1: row 0, col 1 => x=360, y=100
+      // Table 2: row 1, col 0 => x=100, y=260
+      expect(tables[0].x).toBe(100);
+      expect(tables[0].y).toBe(100);
+      expect(tables[1].x).toBe(360);
+      expect(tables[1].y).toBe(100);
+      expect(tables[2].x).toBe(100);
+      expect(tables[2].y).toBe(260);
+    });
+
+    it('does nothing when no tables are selected', () => {
+      const { result } = renderHook(() => useDiagram());
+      act(() => {
+        result.current.addTable({ name: 'users', x: 50, y: 50, width: 220, height: 120, columns: [], indexes: [] });
+        result.current.autoArrangeTables();
+      });
+      const table = result.current.diagram.tables[0];
+      expect(table.x).toBe(50);
+      expect(table.y).toBe(50);
+    });
+  });
 });

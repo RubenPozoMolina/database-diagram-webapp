@@ -1,5 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
-import type { Column, Table, UniqueConstraint } from '../types/diagram';
+import {
+  findPrimaryKeyColumns,
+  type Column,
+  type Table,
+  type UniqueConstraint,
+} from '../types/diagram';
 
 /* Common SQL data types offered when editing a column inline. */
 const DATA_TYPES = ['integer', 'varchar', 'text', 'boolean', 'date', 'timestamp', 'decimal'];
@@ -36,6 +41,10 @@ interface TableNodeProps {
     constraintId: string,
     updates: Partial<Omit<UniqueConstraint, 'id'>>,
   ) => void;
+  /** When true, renders a selected border around the table node. */
+  isSelected?: boolean;
+  /** Called when the table is clicked for selection (not during a drag). */
+  onSelect?: (tableId: string) => void;
 }
 
 export function TableNode({
@@ -51,6 +60,8 @@ export function TableNode({
   onAddUniqueConstraint,
   onRemoveUniqueConstraint,
   onUpdateUniqueConstraint,
+  isSelected = false,
+  onSelect,
 }: TableNodeProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const columnRefs = React.useRef<Map<string, React.RefObject<HTMLDivElement>>>(
@@ -84,11 +95,28 @@ export function TableNode({
     clientX: number;
     clientY: number;
   } | null>(null);
+  // Tracks whether the pointer moved between press and release, so a pure
+  // click (no drag) can be distinguished from the start of a drag operation.
+  const clickStartRef = useRef<{ clientX: number; clientY: number } | null>(
+    null,
+  );
   const [newIndexName, setNewIndexName] = useState('');
   const [newIndexColumnId, setNewIndexColumnId] = useState<string | null>(null);
   const [editingConstraint, setEditingConstraint] = useState<string | null>(null);
   const [newConstraintName, setNewConstraintName] = useState('');
   const [newConstraintColumnIds, setNewConstraintColumnIds] = useState<string[]>([]);
+
+  // Columns that are primary keys. Shown when the table is collapsed so the
+  // user can see the table name and its keys only (FR-17).
+  const pkColumns = findPrimaryKeyColumns(table);
+
+  // Collapse / expand UI state. Defaults to expanded so the full column list
+  // is shown until the user chooses to collapse a table to its name and keys.
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
 
 
   const getColumnRef = React.useCallback(
@@ -223,6 +251,24 @@ export function TableNode({
 
   // Drag: follow the mouse and report the new position to the diagram so the
   // canvas updates when a table is moved.
+
+  /* ---- Click-to-select ---- */
+
+  const handleTableMouseUp = useCallback(
+    (event: Event) => {
+      if (!clickStartRef.current) return;
+      const mouseEvent = event as MouseEvent;
+      const dx = Math.abs(mouseEvent.clientX - clickStartRef.current.clientX);
+      const dy = Math.abs(mouseEvent.clientY - clickStartRef.current.clientY);
+      // A pure click: pointer did not move meaningfully between press and release.
+      if (dx < 4 && dy < 4 && onSelect) {
+        onSelect(table.id);
+      }
+      clickStartRef.current = null;
+    },
+    [table.id, onSelect],
+  );
+
   React.useEffect(() => {
     if (!isDragging || !dragStartRef.current) return;
     const start = dragStartRef.current;
@@ -231,9 +277,10 @@ export function TableNode({
       const dy = event.clientY - start.clientY;
       onUpdatePosition(table.id, start.x + dx, start.y + dy);
     };
-    const handleMouseUp = () => {
+    const handleMouseUp = (event: MouseEvent) => {
       setIsDragging(false);
       dragStartRef.current = null;
+      handleTableMouseUp(event);
     };
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
@@ -241,7 +288,7 @@ export function TableNode({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, table.id, onUpdatePosition]);
+  }, [isDragging, table.id, onUpdatePosition, handleTableMouseUp]);
 
   // Resize: follow the mouse and report the new size to the diagram so the
   // canvas updates when a table is resized.
@@ -303,6 +350,9 @@ export function TableNode({
         clientX: event.clientX,
         clientY: event.clientY,
       };
+      // Record the click origin so we can detect a pure click (no movement)
+      // on mouse up and treat it as a table selection.
+      clickStartRef.current = { clientX: event.clientX, clientY: event.clientY };
     },
     [
       table.x,
@@ -493,11 +543,20 @@ export function TableNode({
         height: table.height,
         cursor: isDragging ? 'grabbing' : 'grab',
         touchAction: 'none',
+        border: isSelected ? '3px solid #0066cc' : '2px solid transparent',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        outline: isSelected ? '2px solid #4da6ff' : 'none',
+        outlineOffset: '-2px',
+        backgroundColor: isSelected ? 'rgba(0, 102, 204, 0.05)' : 'transparent',
       }}
       role="region"
       aria-label={`Table ${table.name}`}
       aria-grabbed={isDragging}
+      aria-selected={isSelected}
       onMouseDown={handleTableMouseDown}
+      onMouseUp={(reactEvent) => handleTableMouseUp(reactEvent.nativeEvent)}
+      onClick={(event) => event.stopPropagation()}
     >
       <div
         className="table-header"
@@ -535,6 +594,14 @@ export function TableNode({
         </div>
         <button
           type="button"
+          className="collapse-table"
+          onClick={toggleCollapse}
+          aria-label={isCollapsed ? `Expand table ${table.name}` : `Collapse table ${table.name}`}
+        >
+          {isCollapsed ? 'Expand' : 'Collapse'}
+        </button>
+        <button
+          type="button"
           className="delete-table"
           onClick={handleDeleteTable}
           aria-label={`Delete table ${table.name}`}
@@ -542,14 +609,33 @@ export function TableNode({
           Delete
         </button>
       </div>
-      <div className="table-columns">
-        {table.columns.map((column) => (
-          <div
-            key={column.id}
-            ref={getColumnRef(column.id)}
-            className={`table-column ${editingColumn === column.id ? 'editing' : ''}`}
-            title={column.primaryKey ? 'PK' : ''}
-          >
+      {isCollapsed ? (
+        // Collapsed: show only the table name and its keys (primary key columns).
+        <div className="table-keys-only">
+          <span className="keys-only-label">Keys:</span>
+          {pkColumns.map((column) => (
+            <span
+              key={column.id}
+              className="pk-key"
+              title={`Primary key: ${column.name}`}
+              aria-label={`Primary key ${column.name}`}
+            >
+              🔑 PK {column.name}
+            </span>
+          ))}
+          {pkColumns.length === 0 && (
+            <span className="keys-only-label">No primary key</span>
+          )}
+        </div>
+      ) : (
+        <div className="table-columns">
+          {table.columns.map((column) => (
+            <div
+              key={column.id}
+              ref={getColumnRef(column.id)}
+              className={`table-column ${editingColumn === column.id ? 'editing' : ''}`}
+              title={column.primaryKey ? 'PK' : ''}
+            >
             {editingColumn === column.id ? (
               <div className="column-edit-row">
                 <input
@@ -870,8 +956,9 @@ export function TableNode({
           + Add column
         </button>
       </div>
+      )}
 
-      {uniqueConstraints.length > 0 && (
+      {!isCollapsed && uniqueConstraints.length > 0 && (
         <div className="table-unique-constraints">
           <span className="unique-constraints-label">Unique constraints:</span>
           {uniqueConstraints.map((uc) => {
