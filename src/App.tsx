@@ -12,6 +12,7 @@ import { CreateRelationshipModal } from './components/CreateRelationshipModal';
 import { UnsavedChangesDialog } from './components/UnsavedChangesDialog';
 import type { Column, Diagram, Table, UniqueConstraint } from './types/diagram';
 import type { ConnectionConfig, ConnectionResult } from './types';
+import { deserializeJson, DiagramImportError } from './serialization/diagramDeserializer';
 
 const CANVAS_WIDTH = 1200;
 const CANVAS_HEIGHT = 800;
@@ -23,7 +24,11 @@ export function App() {
     createNewDiagram,
     setDiagram,
     isDirty,
+    canUndo,
+    canRedo,
     markClean,
+    undo,
+    redo,
     addTable,
     addRelationship,
     addUniqueConstraint,
@@ -36,6 +41,12 @@ export function App() {
     updateColumn,
     removeUniqueConstraint,
     updateUniqueConstraint,
+    selectTable,
+    selectAllTables,
+    clearSelection,
+    alignTables,
+    autoArrangeTables,
+    selectedTableIds,
   } = useDiagram();
 
   const {
@@ -127,12 +138,58 @@ export function App() {
     setImportErrorState(null);
   };
 
+  const handleDrop = useCallback(
+    (file: File) => {
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        setImportErrorState('Please drop a JSON file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = reader.result as string;
+          const parsed = JSON.parse(text);
+          const diagram = deserializeJson(parsed);
+          handleImport(diagram);
+        } catch (err) {
+          if (err instanceof SyntaxError) {
+            setImportErrorState(
+              'Invalid JSON file: could not parse the file contents.',
+            );
+          } else if (err instanceof DiagramImportError) {
+            setImportErrorState(err.message);
+          } else {
+            setImportErrorState(
+              'An unexpected error occurred while importing the diagram.',
+            );
+          }
+        }
+      };
+      reader.onerror = () => {
+        setImportErrorState('Failed to read the dropped file.');
+      };
+      reader.readAsText(file);
+    },
+    [handleImport],
+  );
+
   const handleTablePositionUpdate = useCallback(
     (id: string, x: number, y: number) => {
       updateTablePosition(id, { x, y });
     },
     [updateTablePosition],
   );
+
+  const handleTableSelect = useCallback(
+    (tableId: string) => {
+      selectTable(tableId);
+    },
+    [selectTable],
+  );
+
+  const handleCanvasClick = useCallback(() => {
+    clearSelection();
+  }, [clearSelection]);
 
   const handleColumnPositionUpdate = useCallback(
     (tableId: string, positions: Map<string, { x: number; y: number }>) => {
@@ -331,6 +388,47 @@ export function App() {
           >
             Add Relationship
           </button>
+          {/* ---- FR-16: multi-select, align, auto-arrange ---- */}
+          <button
+            type="button"
+            className="select-all-button"
+            onClick={selectAllTables}
+            aria-label="Select all tables on the canvas"
+          >
+            Select All
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('left')}
+            aria-label="Align selected tables to the left"
+          >
+            Align Left
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('center')}
+            aria-label="Align selected tables to the center"
+          >
+            Align Center
+          </button>
+          <button
+            type="button"
+            className="align-button"
+            onClick={() => alignTables('right')}
+            aria-label="Align selected tables to the right"
+          >
+            Align Right
+          </button>
+          <button
+            type="button"
+            className="auto-arrange-button"
+            onClick={autoArrangeTables}
+            aria-label="Auto-arrange selected tables in a grid"
+          >
+            Auto Arrange
+          </button>
           <button
             type="button"
             className="new-diagram-button"
@@ -446,6 +544,10 @@ export function App() {
             onRemoveUniqueConstraint={handleRemoveUniqueConstraint}
             onUpdateUniqueConstraint={handleUpdateUniqueConstraint}
             columnPositions={columnPositions}
+            selectedTableIds={selectedTableIds}
+            onTableSelect={handleTableSelect}
+            onCanvasClick={handleCanvasClick}
+            onDrop={handleDrop}
             style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}
           />
           {isAddTableModalOpen && (

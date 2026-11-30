@@ -96,6 +96,12 @@ body {
   justify-content: center;
 }
 
+.diagram-canvas-wrapper.drag-active {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background: #f0f7ff;
+}
+
 .diagram-title {
   margin: 0 0 1rem 0;
   padding: 0;

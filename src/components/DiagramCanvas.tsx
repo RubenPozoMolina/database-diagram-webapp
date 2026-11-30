@@ -33,6 +33,14 @@ interface DiagramCanvasProps {
   ) => void;
   columnPositions?: Map<string, Map<string, { x: number; y: number }>>;
   style?: React.CSSProperties;
+  /** Callback invoked when a file is dropped onto the canvas. */
+  onDrop?: (file: File) => void;
+  /** IDs of the currently selected tables (multi-select). */
+  selectedTableIds?: Set<string>;
+  /** Called when a table is clicked for selection. */
+  onTableSelect?: (tableId: string) => void;
+  /** Called when the canvas background is clicked to clear selection. */
+  onCanvasClick?: () => void;
 }
 
 export function DiagramCanvas({
@@ -50,7 +58,34 @@ export function DiagramCanvas({
   onUpdateUniqueConstraint,
   columnPositions,
   style,
+  onDrop,
 }: DiagramCanvasProps) {
+  const [isDragActive, setIsDragActive] = React.useState(false);
+
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragActive(true);
+  };
+
+  const handleDragEnter = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragActive(true);
+  };
+
+  const handleDragLeave = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragActive(false);
+  };
+
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragActive(false);
+    const files = event.dataTransfer.files;
+    if (files.length > 0 && onDrop) {
+      onDrop(files[0]);
+    }
+  };
+
   const tableById = React.useMemo(() => {
     const map = new Map<string, { x: number; y: number; width: number; height: number }>();
     diagram.tables.forEach((table) => {
@@ -60,7 +95,14 @@ export function DiagramCanvas({
   }, [diagram.tables]);
 
   return (
-    <div className="diagram-canvas-wrapper" style={style}>
+    <div
+      className={`diagram-canvas-wrapper${isDragActive ? ' drag-active' : ''}`}
+      style={style}
+      onDragOver={handleDragOver}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDrop={onDrop ? handleDrop : undefined}
+    >
       <h2 className="diagram-title">{diagram.name}</h2>
       <svg
         className="diagram-svg"

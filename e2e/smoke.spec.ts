@@ -149,4 +149,61 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     expect(movedBox!.x).toBeGreaterThan(box!.x);
     expect(movedBox!.y).toBeGreaterThan(box!.y);
   });
+
+  test('JSON import via drag-and-drop onto the canvas', async ({ page }) => {
+    const smallDiagram = {
+      version: '1.0.0',
+      diagram: {
+        id: 'drag-drop-0001',
+        name: 'Drag Drop Diagram',
+        tables: [
+          {
+            id: 'drag-table-1',
+            name: 'dragged_table',
+            x: 100,
+            y: 100,
+            width: 240,
+            height: 200,
+            columns: [
+              {
+                id: 'drag-col-1',
+                name: 'id',
+                type: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+                unique: false,
+                defaultValue: null,
+                comment: null,
+              },
+            ],
+            indexes: [],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    };
+
+    const canvas = page.locator('.diagram-canvas-wrapper');
+    await expect(canvas).toBeVisible();
+
+    await page.dispatchEvent('drop', '.diagram-canvas-wrapper', {
+      dataTransfer: {
+        files: [
+          {
+            name: 'drag-drop-diagram.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(smallDiagram, null, 2)),
+          },
+        ],
+      },
+    });
+
+    await expect(page.getByText(/dragged_table/i)).toBeVisible();
+    await expect(page.getByText(/Drag Drop Diagram/i)).toBeVisible();
+  });
 });

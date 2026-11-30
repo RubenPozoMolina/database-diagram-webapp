@@ -12,9 +12,12 @@ import {
   UniqueConstraint,
 } from '../types/diagram';
 
+export type Alignment = 'left' | 'right' | 'center' | 'top' | 'bottom' | 'middle';
+
 interface UseDiagramReturn {
   diagram: Diagram;
   isDirty: boolean;
+  selectedTableIds: Set<string>;
   createNewDiagram: (name?: string) => void;
   setDiagram: (diagram: Diagram) => void;
   markClean: () => void;
@@ -54,6 +57,12 @@ interface UseDiagramReturn {
     columnId: string,
     updates: Partial<Omit<Column, 'id'>>,
   ) => void;
+  /* ---- FR-16: multi-select, align, auto-arrange ---- */
+  selectTable: (tableId: string, multiSelect?: boolean) => void;
+  selectAllTables: () => void;
+  clearSelection: () => void;
+  alignTables: (alignment: Alignment) => void;
+  autoArrangeTables: () => void;
 }
 
 export function useDiagram(initialName?: string): UseDiagramReturn {
@@ -61,6 +70,9 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     createEmptyDiagram(initialName),
   );
   const [isDirty, setDirty] = useState(false);
+  const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   const markDirty = useCallback(() => {
     setDirty(true);
@@ -329,6 +341,120 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     [markDirty],
   );
 
+  /* ---- FR-16: multi-select, align, auto-arrange ---- */
+
+  const selectTable = useCallback(
+    (tableId: string, multiSelect = false) => {
+      setSelectedTableIds((prev) => {
+        const next = new Set(prev);
+        if (multiSelect) {
+          if (next.has(tableId)) {
+            next.delete(tableId);
+          } else {
+            next.add(tableId);
+          }
+        } else {
+          next.clear();
+          next.add(tableId);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const selectAllTables = useCallback(() => {
+    setSelectedTableIds((prev) => {
+      const next = new Set(prev);
+      diagram.tables.forEach((table) => next.add(table.id));
+      return next;
+    });
+  }, [diagram.tables]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedTableIds(new Set());
+  }, []);
+
+  const alignTables = useCallback(
+    (alignment: Alignment) => {
+      const selected = diagram.tables.filter((t) => selectedTableIds.has(t.id));
+      if (selected.length === 0) return;
+
+      const xs = selected.map((t) => t.x);
+      const ys = selected.map((t) => t.y);
+      const widths = selected.map((t) => t.width);
+      const heights = selected.map((t) => t.height);
+
+      const minX = Math.min(...xs);
+      const maxRight = Math.max(...xs.map((x, i) => x + widths[i]));
+      const minY = Math.min(...ys);
+      const maxBottom = Math.max(...ys.map((y, i) => y + heights[i]));
+      const avgCenterX =
+        xs.reduce((sum, x, i) => sum + x + widths[i] / 2, 0) / selected.length;
+      const avgCenterY =
+        ys.reduce((sum, y, i) => sum + y + heights[i] / 2, 0) / selected.length;
+
+      setDiagram((prev) => ({
+        ...prev,
+        tables: prev.tables.map((t) => {
+          if (!selectedTableIds.has(t.id)) return t;
+          const updates: Partial<Omit<Table, 'id'>> = {};
+          switch (alignment) {
+            case 'left':
+              updates.x = minX;
+              break;
+            case 'right':
+              updates.x = maxRight - t.width;
+              break;
+            case 'center':
+              updates.x = avgCenterX - t.width / 2;
+              break;
+            case 'top':
+              updates.y = minY;
+              break;
+            case 'bottom':
+              updates.y = maxBottom - t.height;
+              break;
+            case 'middle':
+              updates.y = avgCenterY - t.height / 2;
+              break;
+          }
+          return { ...t, ...updates };
+        }),
+      }));
+      markDirty();
+    },
+    [diagram.tables, selectedTableIds, markDirty],
+  );
+
+  const autoArrangeTables = useCallback(() => {
+    const selected = diagram.tables.filter((t) => selectedTableIds.has(t.id));
+    if (selected.length === 0) return;
+
+    // Arrange selected tables in a grid, left-to-right, top-to-bottom.
+    const cols = Math.ceil(Math.sqrt(selected.length));
+    const colWidth = 260; // table width + gap
+    const rowHeight = 160; // table height + gap
+    const startX = 100;
+    const startY = 100;
+
+    setDiagram((prev) => ({
+      ...prev,
+      tables: prev.tables.map((t) => {
+        if (!selectedTableIds.has(t.id)) return t;
+        const index = selected.findIndex((s) => s.id === t.id);
+        const row = Math.floor(index / cols);
+        const col = index % cols;
+        return {
+          ...t,
+          x: startX + col * colWidth,
+          y: startY + row * rowHeight,
+        };
+      }),
+    }));
+    markDirty();
+  }, [diagram.tables, selectedTableIds, markDirty]);
+
   return {
     diagram,
     isDirty,
@@ -350,5 +476,12 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     addColumn,
     removeColumn,
     updateColumn,
+    /* ---- FR-16: multi-select, align, auto-arrange ---- */
+    selectedTableIds,
+    selectTable,
+    selectAllTables,
+    clearSelection,
+    alignTables,
+    autoArrangeTables,
   };
 }
