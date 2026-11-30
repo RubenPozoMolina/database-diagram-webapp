@@ -92,6 +92,178 @@ describe('App', () => {
   });
 });
 
+describe('App - undo/redo (FR-15)', () => {
+  function ensureRandomUUID(): void {
+    const globalCrypto = globalThis as {
+      crypto?: { randomUUID?: () => string };
+    };
+    if (!globalCrypto.crypto?.randomUUID) {
+      globalCrypto.crypto = { randomUUID: () => 'test-table-uuid' };
+    }
+  }
+
+  it('displays Undo and Redo buttons in the toolbar', () => {
+    ensureRandomUUID();
+    render(<App />);
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('Undo button is disabled initially', () => {
+    ensureRandomUUID();
+    render(<App />);
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).toBeDisabled();
+  });
+
+  it('Redo button is disabled initially', () => {
+    ensureRandomUUID();
+    render(<App />);
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).toBeDisabled();
+  });
+
+  it('undo removes the last added table', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).not.toBeDisabled();
+
+    // Undo should remove the table.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    );
+    expect(screen.queryByText('users')).not.toBeInTheDocument();
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+  });
+
+  it('redo brings back the undone table', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Undo then redo.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    );
+    expect(screen.queryByText('users')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    );
+    expect(screen.getByText('users')).toBeInTheDocument();
+  });
+
+  it('Undo button becomes enabled after adding a table', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).not.toBeDisabled();
+  });
+
+  it('Redo button becomes enabled after undo', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    );
+
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).not.toBeDisabled();
+  });
+
+  it('adding a new table after undo clears the redo stack', () => {
+    ensureRandomUUID();
+    render(<App />);
+
+    // Add a table.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'users' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('users')).toBeInTheDocument();
+
+    // Undo.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    );
+    expect(screen.queryByText('users')).not.toBeInTheDocument();
+
+    // Redo should be enabled.
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).not.toBeDisabled();
+
+    // Add a new table - should clear the redo stack.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add a new table to the canvas/i }),
+    );
+    fireEvent.change(screen.getByLabelText('Table name'), {
+      target: { value: 'orders' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create table/i }));
+    expect(screen.getByText('orders')).toBeInTheDocument();
+
+    // Redo should now be disabled (stack was cleared).
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).toBeDisabled();
+  });
+});
+
 describe('App - unsaved changes guard (TASK-074)', () => {
   function ensureRandomUUID(): void {
     const globalCrypto = globalThis as {

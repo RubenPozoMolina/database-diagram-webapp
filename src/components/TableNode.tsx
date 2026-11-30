@@ -36,6 +36,10 @@ interface TableNodeProps {
     constraintId: string,
     updates: Partial<Omit<UniqueConstraint, 'id'>>,
   ) => void;
+  /** When true, renders a selected border around the table node. */
+  isSelected?: boolean;
+  /** Called when the table is clicked for selection (not during a drag). */
+  onSelect?: (tableId: string) => void;
 }
 
 export function TableNode({
@@ -51,6 +55,8 @@ export function TableNode({
   onAddUniqueConstraint,
   onRemoveUniqueConstraint,
   onUpdateUniqueConstraint,
+  isSelected = false,
+  onSelect,
 }: TableNodeProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const columnRefs = React.useRef<Map<string, React.RefObject<HTMLDivElement>>>(
@@ -84,6 +90,29 @@ export function TableNode({
     clientX: number;
     clientY: number;
   } | null>(null);
+  // Tracks whether the pointer moved between press and release, so a pure
+  // click (no drag) can be distinguished from the start of a drag operation.
+  const clickStartRef = useRef<{ clientX: number; clientY: number } | null>(
+    null,
+  );
+
+  /* ---- Click-to-select ---- */
+
+  const handleTableMouseUp = useCallback(
+    (event: Event) => {
+      if (!clickStartRef.current) return;
+      const mouseEvent = event as MouseEvent;
+      const dx = Math.abs(mouseEvent.clientX - clickStartRef.current.clientX);
+      const dy = Math.abs(mouseEvent.clientY - clickStartRef.current.clientY);
+      // A pure click: pointer did not move meaningfully between press and release.
+      if (dx < 4 && dy < 4 && onSelect) {
+        onSelect(table.id);
+      }
+      clickStartRef.current = null;
+    },
+    [table.id, onSelect],
+  );
+
   const [newIndexName, setNewIndexName] = useState('');
   const [newIndexColumnId, setNewIndexColumnId] = useState<string | null>(null);
   const [editingConstraint, setEditingConstraint] = useState<string | null>(null);
@@ -231,9 +260,10 @@ export function TableNode({
       const dy = event.clientY - start.clientY;
       onUpdatePosition(table.id, start.x + dx, start.y + dy);
     };
-    const handleMouseUp = () => {
+    const handleMouseUp = (event: MouseEvent) => {
       setIsDragging(false);
       dragStartRef.current = null;
+      handleTableMouseUp(event);
     };
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
@@ -241,7 +271,7 @@ export function TableNode({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, table.id, onUpdatePosition]);
+  }, [isDragging, table.id, onUpdatePosition, handleTableMouseUp]);
 
   // Resize: follow the mouse and report the new size to the diagram so the
   // canvas updates when a table is resized.
@@ -303,6 +333,9 @@ export function TableNode({
         clientX: event.clientX,
         clientY: event.clientY,
       };
+      // Record the click origin so we can detect a pure click (no movement)
+      // on mouse up and treat it as a table selection.
+      clickStartRef.current = { clientX: event.clientX, clientY: event.clientY };
     },
     [
       table.x,
@@ -493,11 +526,19 @@ export function TableNode({
         height: table.height,
         cursor: isDragging ? 'grabbing' : 'grab',
         touchAction: 'none',
+        border: isSelected ? '3px solid #0066cc' : '2px solid transparent',
+        borderRadius: '4px',
+        boxSizing: 'border-box',
+        outline: isSelected ? '2px solid #4da6ff' : 'none',
+        outlineOffset: '-2px',
+        backgroundColor: isSelected ? 'rgba(0, 102, 204, 0.05)' : 'transparent',
       }}
       role="region"
       aria-label={`Table ${table.name}`}
       aria-grabbed={isDragging}
+      aria-selected={isSelected}
       onMouseDown={handleTableMouseDown}
+      onMouseUp={(reactEvent) => handleTableMouseUp(reactEvent.nativeEvent)}
     >
       <div
         className="table-header"

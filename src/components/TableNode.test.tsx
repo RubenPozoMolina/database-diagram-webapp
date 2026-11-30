@@ -1287,4 +1287,122 @@ describe('TableNode', () => {
     // height = 100 + (50 - 180) = -30 -> clamped to 80
     expect(onUpdateTable).toHaveBeenCalledWith('t1', { width: 160, height: 80 });
   });
+
+  /* ---- FR-16: table selection ---- */
+
+  it('renders with a selected border when isSelected is true', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        isSelected
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    expect(tableEl).toHaveStyle({ border: '3px solid #0066cc' });
+    expect(tableEl).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders without a selected border when isSelected is false', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    expect(tableEl).not.toHaveStyle({ border: '3px solid #0066cc' });
+    expect(tableEl).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('calls onSelect when the table is clicked (pure click, no drag)', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    fireEvent.mouseDown(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.mouseUp(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    expect(onSelect).toHaveBeenCalledWith('t1');
+  });
+
+  it('does not call onSelect when clicking on an interactive input', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.doubleClick(screen.getByText('users'));
+    const input = screen.getByRole('textbox');
+    fireEvent.mouseDown(input, { clientX: 50, clientY: 50, button: 0 });
+    fireEvent.mouseUp(input, { clientX: 50, clientY: 50, button: 0 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not call onSelect when the pointer moves between press and release (drag)', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    fireEvent.mouseDown(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.mouseMove(window, { clientX: 160, clientY: 210 });
+    fireEvent.mouseUp(window, { clientX: 160, clientY: 210, button: 0 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
