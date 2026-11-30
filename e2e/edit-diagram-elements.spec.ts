@@ -171,7 +171,7 @@ test.describe('Edit diagram elements (STORY-008)', () => {
     await expect(page.getByText(/Deleting/)).toBeVisible();
 
     // Confirm deletion.
-    await page.getByRole('button', { name: /^Delete$/i }).click();
+    await page.getByRole('button', { name: /Confirm/i }).click();
 
     await expect(page.getByRole('region', { name: 'Table users' })).not.toBeVisible();
     // Cascade: the relationship referencing the deleted table is removed too.

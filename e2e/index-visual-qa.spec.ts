@@ -121,7 +121,7 @@ test.describe('Visual QA - Index data model (TASK-020)', () => {
     // Confirmation dialog should appear.
     await expect(page.getByRole('dialog', { name: /Confirm deletion/i })).toBeVisible();
     // Confirm column removal.
-    await page.getByRole('button', { name: /^Delete$/i }).click();
+    await page.getByRole('button', { name: /Confirm/i }).click();
 
     // Wait for React to re-render after column removal.
     await page.waitForTimeout(1000);
