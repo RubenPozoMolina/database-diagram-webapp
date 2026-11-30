@@ -59,6 +59,9 @@ export function DiagramCanvas({
   columnPositions,
   style,
   onDrop,
+  selectedTableIds,
+  onTableSelect,
+  onCanvasClick,
 }: DiagramCanvasProps) {
   const [isDragActive, setIsDragActive] = React.useState(false);
 
@@ -102,6 +105,7 @@ export function DiagramCanvas({
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDrop={onDrop ? handleDrop : undefined}
+      onClick={onCanvasClick}
     >
       <h2 className="diagram-title">{diagram.name}</h2>
       <svg
@@ -172,6 +176,8 @@ export function DiagramCanvas({
           onAddUniqueConstraint={onAddUniqueConstraint}
           onRemoveUniqueConstraint={onRemoveUniqueConstraint}
           onUpdateUniqueConstraint={onUpdateUniqueConstraint}
+          isSelected={selectedTableIds?.has(table.id) ?? false}
+          onSelect={onTableSelect}
         />
       ))}
       {diagram.tables.length === 0 && (
