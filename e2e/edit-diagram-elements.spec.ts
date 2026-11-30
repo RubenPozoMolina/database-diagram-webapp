@@ -168,7 +168,7 @@ test.describe('Edit diagram elements (STORY-008)', () => {
 
     // Confirmation dialog should appear.
     await expect(page.getByRole('dialog', { name: /Confirm deletion/i })).toBeVisible();
-    await expect(page.getByText(/Deleting/).toBeVisible();
+    await expect(page.getByText(/Deleting/)).toBeVisible();
 
     // Confirm deletion.
     await page.getByRole('button', { name: /^Delete$/i }).click();
