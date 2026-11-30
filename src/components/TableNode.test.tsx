@@ -1310,7 +1310,7 @@ describe('TableNode', () => {
     );
     const tableEl = screen.getByRole('region', { name: 'Table users' });
     expect(tableEl).toHaveStyle({ border: '3px solid #0066cc' });
-    expect(tableEl).toHaveAttribute('aria-selected', 'true');
+    expect(tableEl).toHaveAttribute('data-selected', 'true');
   });
 
   it('renders without a selected border when isSelected is false', () => {
@@ -1332,7 +1332,7 @@ describe('TableNode', () => {
     );
     const tableEl = screen.getByRole('region', { name: 'Table users' });
     expect(tableEl).not.toHaveStyle({ border: '3px solid #0066cc' });
-    expect(tableEl).toHaveAttribute('aria-selected', 'false');
+    expect(tableEl).toHaveAttribute('data-selected', 'false');
   });
 
   it('calls onSelect when the table is clicked (pure click, no drag)', () => {
