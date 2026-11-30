@@ -117,10 +117,16 @@ test.describe('Visual QA - Index data model (TASK-020)', () => {
     // Use dispatchEvent instead of click to avoid focus blur causing React to
     // re-render and remove the button before the onClick handler fires.
     await removeButton.dispatchEvent('click');
-    // Wait for React to re-render after column removal
+
+    // Confirmation dialog should appear.
+    await expect(page.getByRole('dialog', { name: /Confirm deletion/i })).toBeVisible();
+    // Confirm column removal.
+    await page.getByRole('button', { name: /^Delete$/i }).click();
+
+    // Wait for React to re-render after column removal.
     await page.waitForTimeout(1000);
 
-    // Verify column and index are gone
+    // Verify column and index are gone.
     await expect(table.locator('.column-text', { hasText: /email: text/ })).not.toBeVisible({ timeout: 10000 });
     await expect(page.getByText('idx_email')).not.toBeVisible();
     await expect(page.getByTitle(/IX/)).not.toBeVisible();

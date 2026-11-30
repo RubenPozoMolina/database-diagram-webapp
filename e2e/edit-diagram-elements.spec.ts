@@ -166,6 +166,13 @@ test.describe('Edit diagram elements (STORY-008)', () => {
     // Delete the source table through its header delete button.
     await page.getByRole('button', { name: 'Delete table users' }).click();
 
+    // Confirmation dialog should appear.
+    await expect(page.getByRole('dialog', { name: /Confirm deletion/i })).toBeVisible();
+    await expect(page.getByText(/Deleting/).toBeVisible();
+
+    // Confirm deletion.
+    await page.getByRole('button', { name: /^Delete$/i }).click();
+
     await expect(page.getByRole('region', { name: 'Table users' })).not.toBeVisible();
     // Cascade: the relationship referencing the deleted table is removed too.
     await expect(relationshipLine).toHaveCount(0);
