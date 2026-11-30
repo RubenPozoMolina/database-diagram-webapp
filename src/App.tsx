@@ -23,7 +23,11 @@ export function App() {
     createNewDiagram,
     setDiagram,
     isDirty,
+    canUndo,
+    canRedo,
     markClean,
+    undo,
+    redo,
     addTable,
     addRelationship,
     addUniqueConstraint,
@@ -68,6 +72,26 @@ export function App() {
   const [isDdlPreviewOpen, setIsDdlPreviewOpen] = useState(false);
   const [ddlApplyMessage, setDdlApplyMessage] = useState<string | null>(null);
   const [ddlApplyError, setDdlApplyError] = useState<string | null>(null);
+
+  // Keyboard shortcuts: Ctrl+Z / Cmd+Z for undo, Ctrl+Y / Cmd+Shift+Z for redo.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const modifier = isMac ? event.metaKey : event.ctrlKey;
+      if (!modifier) return;
+      if (event.key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      }
+      if ((event.key === 'y' && !event.shiftKey) ||
+          (event.key === 'z' && event.shiftKey)) {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [undo, redo]);
 
   const handleConnect = useCallback(
     async (
@@ -330,6 +354,24 @@ export function App() {
             aria-label="Add a relationship between tables"
           >
             Add Relationship
+          </button>
+          <button
+            type="button"
+            className="undo-button"
+            onClick={undo}
+            disabled={!canUndo}
+            aria-label="Undo last editing operation"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="redo-button"
+            onClick={redo}
+            disabled={!canRedo}
+            aria-label="Redo last undone operation"
+          >
+            Redo
           </button>
           <button
             type="button"

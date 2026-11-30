@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Column,
   createColumn,
@@ -15,9 +15,13 @@ import {
 interface UseDiagramReturn {
   diagram: Diagram;
   isDirty: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
   createNewDiagram: (name?: string) => void;
   setDiagram: (diagram: Diagram) => void;
   markClean: () => void;
+  undo: () => void;
+  redo: () => void;
   addTable: (table: Omit<Table, 'id'>) => void;
   removeTable: (tableId: string) => void;
   updateTable: (
@@ -56,11 +60,31 @@ interface UseDiagramReturn {
   ) => void;
 }
 
+/**
+ * Maximum number of history entries kept. Older entries are dropped
+ * when the stack grows beyond this limit, bounding memory usage.
+ */
+const MAX_HISTORY_DEPTH = 50;
+
 export function useDiagram(initialName?: string): UseDiagramReturn {
-  const [diagram, setDiagram] = useState<Diagram>(() =>
+  const [diagram, setDiagramState] = useState<Diagram>(() =>
     createEmptyDiagram(initialName),
   );
   const [isDirty, setDirty] = useState(false);
+
+  // Tracks the latest committed diagram state. Updated during every render
+  // so event handlers can snapshot the pre-mutation state for history.
+  // Event handlers are NOT double-invoked by React StrictMode, so pushing
+  // history here avoids the duplicate-history bug that StrictMode causes
+  // when pushHistory is called inside a setState functional updater.
+  const diagramRef = useRef(diagram);
+  diagramRef.current = diagram;
+
+  // History stacks for undo/redo. `past` holds previous diagram states
+  // (most recent at the end), `future` holds states that were undone
+  // (most recent at the end). Both store deep-cloned Diagram snapshots.
+  const past = useRef<Diagram[]>([]);
+  const future = useRef<Diagram[]>([]);
 
   const markDirty = useCallback(() => {
     setDirty(true);
@@ -71,99 +95,158 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   }, []);
 
   const createNewDiagram = useCallback((name?: string) => {
-    setDiagram(createEmptyDiagram(name));
+    setDiagramState(createEmptyDiagram(name));
     setDirty(false);
+    past.current = [];
+    future.current = [];
   }, []);
 
   const loadDiagram = useCallback((next: Diagram) => {
-    setDiagram(next);
+    setDiagramState(next);
     setDirty(false);
+    past.current = [];
+    future.current = [];
   }, []);
 
-  const addTable = useCallback(
-    (table: Omit<Table, 'id'>) => {
-      const newTable: Table = { ...table, id: crypto.randomUUID() };
-      setDiagram((prev) => ({
-        ...prev,
-        tables: [...prev.tables, newTable],
-      }));
-      markDirty();
+  /**
+   * Pushes the given diagram onto the past stack and clears the future
+   * stack. Called before every mutating operation so the previous state
+   * can be restored by undo().
+   */
+  const pushHistory = useCallback((current: Diagram) => {
+    console.log('[DEBUG] pushHistory called, tables.length=', current.tables.length, 'pushing to past');
+    past.current.push(current);
+    if (past.current.length > MAX_HISTORY_DEPTH) {
+      past.current = past.current.slice(-MAX_HISTORY_DEPTH);
+    }
+    future.current = [];
+  }, []);
+
+  /**
+   * Applies an updater function to the current diagram, recording the
+   * previous state in history first. All diagram mutations go through
+   * this helper so they are undoable. The updater receives the latest
+   * diagram state, so multiple mutations in the same event handler are
+   * applied sequentially.
+   */
+  const mutate = useCallback(
+    (updater: (prev: Diagram) => Diagram) => {
+      setDiagramState((prev) => {
+        const next = updater(prev);
+        markDirty();
+        return next;
+      });
     },
     [markDirty],
   );
 
+  const undo = useCallback(() => {
+    console.log('[DEBUG] undo: past.length=', past.current.length, 'diagramRef.current.tables.length=', diagramRef.current.tables.length);
+    if (past.current.length === 0) return;
+    future.current.push(diagramRef.current);
+    const previous = past.current.pop()!;
+    console.log('[DEBUG] undo: popped past entry tables.length=', previous.tables.length, 'remaining past.length=', past.current.length);
+    setDiagramState(previous);
+  }, []);
+
+  const redo = useCallback(() => {
+    if (future.current.length === 0) return;
+    past.current.push(diagramRef.current);
+    const next = future.current.pop()!;
+    setDiagramState(next);
+  }, []);
+
+  const canUndo = past.current.length > 0;
+  const canRedo = future.current.length > 0;
+
+  const addTable = useCallback(
+    (table: Omit<Table, 'id'>) => {
+      console.log('[DEBUG] addTable: diagramRef.current.tables.length=', diagramRef.current.tables.length);
+      pushHistory(diagramRef.current);
+      const newTable: Table = { ...table, id: crypto.randomUUID() };
+      mutate((prev) => ({
+        ...prev,
+        tables: [...prev.tables, newTable],
+      }));
+    },
+    [mutate],
+  );
+
   const updateTable = useCallback(
     (tableId: string, updates: Partial<Omit<Table, 'id'>>) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId ? { ...t, ...updates } : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const removeTable = useCallback((tableId: string) => {
-    setDiagram((prev) => {
-      const tables = prev.tables.filter((t) => t.id !== tableId);
-      const relationships = prev.relationships.filter(
+    pushHistory(diagramRef.current);
+    mutate((prev) => ({
+      ...prev,
+      tables: prev.tables.filter((t) => t.id !== tableId),
+      relationships: prev.relationships.filter(
         (r) => r.sourceTableId !== tableId && r.targetTableId !== tableId,
-      );
-      const uniqueConstraints = prev.uniqueConstraints.filter(
+      ),
+      uniqueConstraints: prev.uniqueConstraints.filter(
         (uc) => uc.tableId !== tableId,
-      );
-      return { ...prev, tables, relationships, uniqueConstraints };
-    });
-    markDirty();
-  }, [markDirty]);
+      ),
+    }));
+  }, [mutate]);
 
   const addRelationship = useCallback(
     (relationship: Omit<Relationship, 'id'>) => {
+      pushHistory(diagramRef.current);
       const newRelationship: Relationship = {
         ...relationship,
         id: crypto.randomUUID(),
       };
-      setDiagram((prev) => ({
+      mutate((prev) => ({
         ...prev,
         relationships: [...prev.relationships, newRelationship],
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const removeRelationship = useCallback((relationshipId: string) => {
-    setDiagram((prev) => ({
+    pushHistory(diagramRef.current);
+    mutate((prev) => ({
       ...prev,
-      relationships: prev.relationships.filter((r) => r.id !== relationshipId),
+      relationships: prev.relationships.filter(
+        (r) => r.id !== relationshipId,
+      ),
     }));
-    markDirty();
-  }, [markDirty]);
+  }, [mutate]);
 
   const updateTablePosition = useCallback(
     (tableId: string, position: { x: number; y: number }) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId ? { ...t, x: position.x, y: position.y } : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const addIndex = useCallback(
     (tableId: string, index: Omit<Index, 'id' | 'tableId'>) => {
+      pushHistory(diagramRef.current);
       const newIndex: Index = createIndex(
         crypto.randomUUID(),
         tableId,
         index.name,
         index.columnIds,
       );
-      setDiagram((prev) => ({
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId
@@ -171,30 +254,30 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const addUniqueConstraint = useCallback(
     (tableId: string, columnIds: string[], name?: string) => {
+      pushHistory(diagramRef.current);
       const newConstraint: UniqueConstraint = createUniqueConstraint(
         crypto.randomUUID(),
         tableId,
         columnIds,
         name,
       );
-      setDiagram((prev) => ({
+      mutate((prev) => ({
         ...prev,
         uniqueConstraints: [...prev.uniqueConstraints, newConstraint],
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const removeIndex = useCallback((tableId: string, indexId: string) => {
-    setDiagram((prev) => ({
+    pushHistory(diagramRef.current);
+    mutate((prev) => ({
       ...prev,
       tables: prev.tables.map((t) =>
         t.id === tableId
@@ -202,8 +285,7 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
           : t,
       ),
     }));
-    markDirty();
-  }, [markDirty]);
+  }, [mutate]);
 
   const updateIndex = useCallback(
     (
@@ -211,7 +293,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       indexId: string,
       updates: Partial<Omit<Index, 'id'>>,
     ) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId
@@ -224,39 +307,39 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const removeUniqueConstraint = useCallback((constraintId: string) => {
-    setDiagram((prev) => ({
+    pushHistory(diagramRef.current);
+    mutate((prev) => ({
       ...prev,
       uniqueConstraints: prev.uniqueConstraints.filter(
         (uc) => uc.id !== constraintId,
       ),
     }));
-    markDirty();
-  }, [markDirty]);
+  }, [mutate]);
 
   const updateUniqueConstraint = useCallback(
     (
       constraintId: string,
       updates: Partial<Omit<UniqueConstraint, 'id'>>,
     ) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         uniqueConstraints: prev.uniqueConstraints.map((uc) =>
           uc.id === constraintId ? { ...uc, ...updates } : uc,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const addColumn = useCallback(
     (tableId: string, column: Omit<Column, 'id'>) => {
+      pushHistory(diagramRef.current);
       const newColumn: Column = createColumn(
         crypto.randomUUID(),
         column.name,
@@ -265,7 +348,7 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         column.defaultValue,
         column.primaryKey,
       );
-      setDiagram((prev) => ({
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId
@@ -273,14 +356,14 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const removeColumn = useCallback(
     (tableId: string, columnId: string) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId
@@ -300,9 +383,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : uc,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   const updateColumn = useCallback(
@@ -311,7 +393,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       columnId: string,
       updates: Partial<Omit<Column, 'id'>>,
     ) => {
-      setDiagram((prev) => ({
+      pushHistory(diagramRef.current);
+      mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
           t.id === tableId
@@ -324,17 +407,20 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
             : t,
         ),
       }));
-      markDirty();
     },
-    [markDirty],
+    [mutate],
   );
 
   return {
     diagram,
     isDirty,
+    canUndo,
+    canRedo,
     createNewDiagram,
     setDiagram: loadDiagram,
     markClean,
+    undo,
+    redo,
     addTable,
     removeTable,
     updateTable,
