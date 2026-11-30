@@ -228,8 +228,17 @@ export function TableNode({
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
+    // Only sync DOM position to the model when it differs. In jsdom
+    // getBoundingClientRect returns all zeros, which would incorrectly
+    // override the model position (e.g. a table at x=100,y=100 would be moved
+    // to 0,0 and pollute the undo history). Skip when the rect matches the
+    // model position, or when the rect is at the origin but the model is not.
+    if (rect.left === table.x && rect.top === table.y) return;
+    if (rect.left === 0 && rect.top === 0 && (table.x !== 0 || table.y !== 0)) {
+      return;
+    }
     onUpdatePosition(table.id, rect.left, rect.top);
-  }, [table.id, table.width, table.height, onUpdatePosition]);
+  }, [table.id, table.x, table.y, table.width, table.height, onUpdatePosition]);
 
   const columnIds = React.useMemo(
     () => table.columns.map((c) => c.id).join(','),

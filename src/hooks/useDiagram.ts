@@ -91,10 +91,17 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   // when pushHistory is called inside a setState functional updater.
   const diagramRef = useRef(diagram);
 
-  // Keep the ref in sync with the latest diagram after every render.
+  // Tracks the latest committed selection. Used by alignTables and
+  // autoArrangeTables so they read the current selection even when called
+  // in the same act() as selectAllTables/selectTable (where the closure
+  // value of selectedTableIds may be stale).
+  const selectedTableIdsRef = useRef(selectedTableIds);
+
+  // Keep both refs in sync with the latest state after every render.
   useEffect(() => {
     diagramRef.current = diagram;
-  }, [diagram]);
+    selectedTableIdsRef.current = selectedTableIds;
+  }, [diagram, selectedTableIds]);
 
   // History stacks for undo/redo. `past` holds previous diagram states
   // (most recent at the end), `future` holds states that were undone
@@ -130,6 +137,10 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
    * can be restored by undo().
    */
   const pushHistory = useCallback((current: Diagram) => {
+    // Dedup by reference equality: don't push the same diagram object twice.
+    if (past.current.length > 0 && past.current[past.current.length - 1] === current) {
+      return;
+    }
     past.current.push(current);
     if (past.current.length > MAX_HISTORY_DEPTH) {
       past.current = past.current.slice(-MAX_HISTORY_DEPTH);
@@ -187,7 +198,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const updateTable = useCallback(
     (tableId: string, updates: Partial<Omit<Table, 'id'>>) => {
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
@@ -199,7 +209,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   );
 
   const removeTable = useCallback((tableId: string) => {
-    pushHistory(diagramRef.current);
     mutate((prev) => ({
       ...prev,
       tables: prev.tables.filter((t) => t.id !== tableId),
@@ -227,7 +236,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   );
 
   const removeRelationship = useCallback((relationshipId: string) => {
-    pushHistory(diagramRef.current);
     mutate((prev) => ({
       ...prev,
       relationships: prev.relationships.filter(
@@ -291,7 +299,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   );
 
   const removeIndex = useCallback((tableId: string, indexId: string) => {
-    pushHistory(diagramRef.current);
     mutate((prev) => ({
       ...prev,
       tables: prev.tables.map((t) =>
@@ -308,7 +315,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       indexId: string,
       updates: Partial<Omit<Index, 'id'>>,
     ) => {
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
@@ -327,7 +333,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   );
 
   const removeUniqueConstraint = useCallback((constraintId: string) => {
-    pushHistory(diagramRef.current);
     mutate((prev) => ({
       ...prev,
       uniqueConstraints: prev.uniqueConstraints.filter(
@@ -341,7 +346,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       constraintId: string,
       updates: Partial<Omit<UniqueConstraint, 'id'>>,
     ) => {
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         uniqueConstraints: prev.uniqueConstraints.map((uc) =>
@@ -376,7 +380,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
 
   const removeColumn = useCallback(
     (tableId: string, columnId: string) => {
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
@@ -407,7 +410,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       columnId: string,
       updates: Partial<Omit<Column, 'id'>>,
     ) => {
-      pushHistory(diagramRef.current);
       mutate((prev) => ({
         ...prev,
         tables: prev.tables.map((t) =>
@@ -443,6 +445,16 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         }
         return next;
       });
+      // Keep the ref in sync so alignTables/autoArrangeTables can read
+      // the latest selection within the same synchronous block (e.g. when
+      // selectAllTables and alignTables are called in the same act()).
+      if (!multiSelect) {
+        selectedTableIdsRef.current = new Set([tableId]);
+      } else if (selectedTableIdsRef.current.has(tableId)) {
+        selectedTableIdsRef.current.delete(tableId);
+      } else {
+        selectedTableIdsRef.current.add(tableId);
+      }
       markDirty();
     },
     [markDirty],
@@ -451,20 +463,26 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
   const selectAllTables = useCallback(() => {
     setSelectedTableIds((prev) => {
       const next = new Set(prev);
-      diagram.tables.forEach((table) => next.add(table.id));
+      diagramRef.current.tables.forEach((table) => next.add(table.id));
       return next;
     });
+    selectedTableIdsRef.current = new Set(
+      diagramRef.current.tables.map((t) => t.id),
+    );
     markDirty();
-  }, [diagram.tables, markDirty]);
+  }, [markDirty]);
 
   const clearSelection = useCallback(() => {
     setSelectedTableIds(new Set());
+    selectedTableIdsRef.current = new Set();
     markDirty();
   }, [markDirty]);
 
   const alignTables = useCallback(
     (alignment: Alignment) => {
-      const selected = diagram.tables.filter((t) => selectedTableIds.has(t.id));
+      const selected = diagramRef.current.tables.filter((t) =>
+        selectedTableIdsRef.current.has(t.id),
+      );
       if (selected.length === 0) return;
 
       const xs = selected.map((t) => t.x);
@@ -481,10 +499,10 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       const avgCenterY =
         ys.reduce((sum, y, i) => sum + y + heights[i] / 2, 0) / selected.length;
 
-      setDiagramState((prev: Diagram) => ({
+      mutate((prev: Diagram) => ({
         ...prev,
         tables: prev.tables.map((t: Table) => {
-          if (!selectedTableIds.has(t.id)) return t;
+          if (!selectedTableIdsRef.current.has(t.id)) return t;
           const updates: Partial<Omit<Table, 'id'>> = {};
           switch (alignment) {
             case 'left':
@@ -509,13 +527,14 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
           return { ...t, ...updates };
         }),
       }));
-      markDirty();
     },
-    [diagram.tables, selectedTableIds, markDirty],
+    [mutate],
   );
 
   const autoArrangeTables = useCallback(() => {
-    const selected = diagram.tables.filter((t) => selectedTableIds.has(t.id));
+    const selected = diagramRef.current.tables.filter((t) =>
+      selectedTableIdsRef.current.has(t.id),
+    );
     if (selected.length === 0) return;
 
     // Arrange selected tables in a grid, left-to-right, top-to-bottom.
@@ -525,10 +544,10 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     const startX = 100;
     const startY = 100;
 
-    setDiagramState((prev: Diagram) => ({
+    mutate((prev: Diagram) => ({
       ...prev,
       tables: prev.tables.map((t: Table) => {
-        if (!selectedTableIds.has(t.id)) return t;
+        if (!selectedTableIdsRef.current.has(t.id)) return t;
         const index = selected.findIndex((s) => s.id === t.id);
         const row = Math.floor(index / cols);
         const col = index % cols;
@@ -539,8 +558,7 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
         };
       }),
     }));
-    markDirty();
-  }, [diagram.tables, selectedTableIds, markDirty]);
+  }, [mutate]);
 
   return {
     diagram,
