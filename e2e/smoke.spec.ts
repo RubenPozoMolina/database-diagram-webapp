@@ -191,7 +191,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     const canvas = page.locator('.diagram-canvas-wrapper');
     await expect(canvas).toBeVisible();
 
-    await page.evaluate((fileName, fileContent) => {
+    await page.evaluate(({ fileName, fileContent }) => {
       const canvasEl = document.querySelector('.diagram-canvas-wrapper');
       if (!canvasEl) throw new Error('Canvas wrapper not found');
       const file = new File([fileContent], fileName, { type: 'application/json' });
@@ -203,7 +203,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
         dataTransfer,
       });
       canvasEl.dispatchEvent(event);
-    }, 'drag-drop-diagram.json', JSON.stringify(smallDiagram, null, 2));
+    }, { fileName: 'drag-drop-diagram.json', fileContent: JSON.stringify(smallDiagram, null, 2) });
 
     await expect(page.getByText(/dragged_table/i)).toBeVisible();
     await expect(page.getByText(/Drag Drop Diagram/i)).toBeVisible();
