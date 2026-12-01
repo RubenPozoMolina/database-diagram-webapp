@@ -194,18 +194,30 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     await page.evaluate(({ fileName, fileContent }) => {
       const canvasEl = document.querySelector('.diagram-canvas-wrapper');
       if (!canvasEl) throw new Error('Canvas wrapper not found');
-      // Browsers require preventDefault on dragover before drop can fire
-      const dragover = new DragEvent('dragover', { bubbles: true, cancelable: true });
-      canvasEl.dispatchEvent(dragover);
+
       const file = new File([fileContent], fileName, { type: 'application/json' });
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(file);
+
+      const setDataTransfer = (event: DragEvent) => {
+        Object.defineProperty(event, 'dataTransfer', {
+          value: dataTransfer,
+          writable: false,
+          configurable: true,
+        });
+      };
+
+      // Browsers require preventDefault on dragenter/dragover before drop can fire
+      const dragEnter = new DragEvent('dragenter', { bubbles: true, cancelable: true });
+      setDataTransfer(dragEnter);
+      canvasEl.dispatchEvent(dragEnter);
+
+      const dragOver = new DragEvent('dragover', { bubbles: true, cancelable: true });
+      setDataTransfer(dragOver);
+      canvasEl.dispatchEvent(dragOver);
+
       const dropEvent = new DragEvent('drop', { bubbles: true, cancelable: true });
-      Object.defineProperty(dropEvent, 'dataTransfer', {
-        value: dataTransfer,
-        writable: false,
-        configurable: true,
-      });
+      setDataTransfer(dropEvent);
       canvasEl.dispatchEvent(dropEvent);
     }, { fileName: 'drag-drop-diagram.json', fileContent: JSON.stringify(smallDiagram, null, 2) });
 
