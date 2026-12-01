@@ -5,6 +5,7 @@ import {
   type Table,
   type UniqueConstraint,
 } from '../types/diagram';
+import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 
 /* Common SQL data types offered when editing a column inline. */
 const DATA_TYPES = ['integer', 'varchar', 'text', 'boolean', 'date', 'timestamp', 'decimal'];
@@ -45,6 +46,8 @@ interface TableNodeProps {
   isSelected?: boolean;
   /** Called when the table is clicked for selection (not during a drag). */
   onSelect?: (tableId: string) => void;
+  /** Number of relationships connected to this table (for impact details). */
+  dependentRelationshipCount?: number;
 }
 
 export function TableNode({
@@ -62,6 +65,7 @@ export function TableNode({
   onUpdateUniqueConstraint,
   isSelected = false,
   onSelect,
+  dependentRelationshipCount = 0,
 }: TableNodeProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const columnRefs = React.useRef<Map<string, React.RefObject<HTMLDivElement>>>(
@@ -71,6 +75,10 @@ export function TableNode({
   const [nameInput, setNameInput] = useState(table.name);
   const [editingColumn, setEditingColumn] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<string | null>(null);
+  const [isConfirmDeleteTable, setIsConfirmDeleteTable] = useState(false);
+  const [confirmRemoveColumnId, setConfirmRemoveColumnId] = useState<string | null>(
+    null,
+  );
 
   // If the column currently being edited is removed from the table (e.g. via
   // Remove column), leave edit mode so the stale edit row does not keep rendering.
@@ -207,9 +215,14 @@ export function TableNode({
   }, []);
 
   /* ---- Delete ---- */
-  const handleDeleteTable = useCallback(() => {
+  const confirmDeleteTable = useCallback(() => {
+    setIsConfirmDeleteTable(true);
+  }, [setIsConfirmDeleteTable]);
+
+  const handleConfirmDeleteTable = useCallback(() => {
+    setIsConfirmDeleteTable(false);
     onDeleteTable(table.id);
-  }, [table.id, onDeleteTable]);
+  }, [table.id, onDeleteTable, setIsConfirmDeleteTable]);
 
   React.useEffect(() => {
     window.addEventListener('pointermove', handleDragMove);
@@ -401,14 +414,22 @@ export function TableNode({
     onAddColumn(table.id, newColumn);
   }, [table.id, onAddColumn]);
 
-  const removeColumn = useCallback(
+  const confirmRemoveColumn = useCallback(
     (columnId: string) => {
+      setConfirmRemoveColumnId(columnId);
+    },
+    [setConfirmRemoveColumnId],
+  );
+
+  const handleConfirmRemoveColumn = useCallback(
+    (columnId: string) => {
+      setConfirmRemoveColumnId(null);
       onRemoveColumn(table.id, columnId);
       if (editingColumn === columnId) {
         setEditingColumn(null);
       }
     },
-    [table.id, onRemoveColumn, editingColumn],
+    [table.id, onRemoveColumn, editingColumn, setConfirmRemoveColumnId],
   );
 
   const exitColumnEdit = () => {
@@ -541,32 +562,71 @@ export function TableNode({
     );
   }, []);
 
+  const buildTableImpactDetails = useCallback((): string[] => {
+    const details: string[] = [];
+    if (table.columns.length > 0) {
+      details.push(`${table.columns.length} column${table.columns.length !== 1 ? 's' : ''}`);
+    }
+    if (table.indexes.length > 0) {
+      details.push(`${table.indexes.length} index${table.indexes.length !== 1 ? 'es' : ''}`);
+    }
+    if (dependentRelationshipCount > 0) {
+      details.push(
+        `${dependentRelationshipCount} relationship${dependentRelationshipCount !== 1 ? 's' : ''}`,
+      );
+    }
+    const ucCount = uniqueConstraints.length;
+    if (ucCount > 0) {
+      details.push(`${ucCount} unique constraint${ucCount !== 1 ? 's' : ''}`);
+    }
+    return details;
+  }, [table.columns, table.indexes, dependentRelationshipCount, uniqueConstraints]);
+
+  const buildColumnImpactDetails = useCallback(
+    (columnId: string): string[] => {
+      const details: string[] = [];
+      const column = table.columns.find((c) => c.id === columnId);
+      const columnName = column?.name ?? '';
+      const indexCount = table.indexes.filter((i) => i.columnIds.includes(columnId)).length;
+      if (indexCount > 0) {
+        details.push(`${indexCount} index${indexCount !== 1 ? 'es' : ''} on column “${columnName}”`);
+      }
+      const ucRefs = uniqueConstraints.filter((uc) => uc.columnIds.includes(columnId)).length;
+      if (ucRefs > 0) {
+        details.push(`${ucRefs} unique constraint${ucRefs !== 1 ? 's' : ''} referencing column “${columnName}”`);
+      }
+      return details;
+    },
+    [table.columns, table.indexes, uniqueConstraints],
+  );
+
   return (
-    <div
-      ref={ref}
-      className="table-node"
-      style={{
-        left: table.x,
-        top: table.y,
-        width: table.width,
-        height: table.height,
-        cursor: isDragging ? 'grabbing' : 'grab',
-        touchAction: 'none',
-        border: isSelected ? '3px solid #0066cc' : '2px solid transparent',
-        borderRadius: '4px',
-        boxSizing: 'border-box',
-        outline: isSelected ? '2px solid #4da6ff' : 'none',
-        outlineOffset: '-2px',
-        backgroundColor: isSelected ? 'rgba(0, 102, 204, 0.05)' : 'transparent',
-      }}
-      role="region"
-      aria-label={`Table ${table.name}`}
-      aria-grabbed={isDragging}
-      aria-selected={isSelected}
-      onMouseDown={handleTableMouseDown}
-      onMouseUp={(reactEvent) => handleTableMouseUp(reactEvent.nativeEvent)}
-      onClick={(event) => event.stopPropagation()}
-    >
+    <>
+      <div
+        ref={ref}
+        className="table-node"
+        style={{
+          left: table.x,
+          top: table.y,
+          width: table.width,
+          height: table.height,
+          cursor: isDragging ? 'grabbing' : 'grab',
+          touchAction: 'none',
+          border: isSelected ? '3px solid #0066cc' : '2px solid transparent',
+          borderRadius: '4px',
+          boxSizing: 'border-box',
+          outline: isSelected ? '2px solid #4da6ff' : 'none',
+          outlineOffset: '-2px',
+          backgroundColor: isSelected ? 'rgba(0, 102, 204, 0.05)' : 'transparent',
+        }}
+        role="region"
+        aria-label={`Table ${table.name}`}
+        aria-grabbed={isDragging}
+        aria-selected={isSelected}
+        onMouseDown={handleTableMouseDown}
+        onMouseUp={(reactEvent) => handleTableMouseUp(reactEvent.nativeEvent)}
+        onClick={(event) => event.stopPropagation()}
+      >
       <div
         className="table-header"
         onDoubleClick={() => setEditingName(true)}
@@ -612,7 +672,7 @@ export function TableNode({
         <button
           type="button"
           className="delete-table"
-          onClick={handleDeleteTable}
+          onClick={confirmDeleteTable}
           aria-label={`Delete table ${table.name}`}
         >
           Delete
@@ -722,7 +782,7 @@ export function TableNode({
                 <button
                   type="button"
                   className="remove-column"
-                  onClick={() => removeColumn(column.id)}
+                  onClick={() => confirmRemoveColumn(column.id)}
                   aria-label={`Remove column ${column.name}`}
                 >
                   Remove
@@ -997,5 +1057,32 @@ export function TableNode({
         aria-roledescription="resize handle"
       />
     </div>
+    {isConfirmDeleteTable && (
+      <UnsavedChangesDialog
+        isOpen={isConfirmDeleteTable}
+        onConfirm={handleConfirmDeleteTable}
+        onCancel={() => setIsConfirmDeleteTable(false)}
+        action="delete-table"
+        itemName={table.name}
+        tableCount={table.columns.length}
+        columnCount={table.columns.length}
+        relationshipCount={dependentRelationshipCount}
+        impactDetails={buildTableImpactDetails()}
+      />
+    )}
+    {confirmRemoveColumnId !== null && (
+      <UnsavedChangesDialog
+        isOpen={confirmRemoveColumnId !== null}
+        onConfirm={() => handleConfirmRemoveColumn(confirmRemoveColumnId!)}
+        onCancel={() => setConfirmRemoveColumnId(null)}
+        action="delete-column"
+        itemName={table.columns.find((c) => c.id === confirmRemoveColumnId)?.name}
+        tableCount={0}
+        columnCount={0}
+        relationshipCount={0}
+        impactDetails={buildColumnImpactDetails(confirmRemoveColumnId!)}
+      />
+    )}
+    </>
   );
 }

@@ -128,25 +128,31 @@ export function DiagramCanvas({
           );
         })}
       </svg>
-      {diagram.tables.map((table) => (
-        <TableNode
-          key={table.id}
-          table={table}
-          uniqueConstraints={findUniqueConstraintsByTable(diagram, table.id)}
-          onUpdatePosition={onTablePositionUpdate}
-          onColumnPositionUpdate={onColumnPositionUpdate}
-          onUpdateTable={onTableUpdate}
-          onDeleteTable={onDeleteTable}
-          onAddColumn={onAddColumn}
-          onRemoveColumn={onRemoveColumn}
-          onUpdateColumn={onUpdateColumn}
-          onAddUniqueConstraint={onAddUniqueConstraint}
-          onRemoveUniqueConstraint={onRemoveUniqueConstraint}
-          onUpdateUniqueConstraint={onUpdateUniqueConstraint}
-          isSelected={selectedTableIds?.has(table.id) ?? false}
-          onSelect={onTableSelect}
-        />
-      ))}
+      {diagram.tables.map((table) => {
+        const dependentRelationshipCount = diagram.relationships.filter(
+          (r) => r.sourceTableId === table.id || r.targetTableId === table.id,
+        ).length;
+        return (
+          <TableNode
+            key={table.id}
+            table={table}
+            uniqueConstraints={findUniqueConstraintsByTable(diagram, table.id)}
+            onUpdatePosition={onTablePositionUpdate}
+            onColumnPositionUpdate={onColumnPositionUpdate}
+            onUpdateTable={onTableUpdate}
+            onDeleteTable={onDeleteTable}
+            onAddColumn={onAddColumn}
+            onRemoveColumn={onRemoveColumn}
+            onUpdateColumn={onUpdateColumn}
+            onAddUniqueConstraint={onAddUniqueConstraint}
+            onRemoveUniqueConstraint={onRemoveUniqueConstraint}
+            onUpdateUniqueConstraint={onUpdateUniqueConstraint}
+            isSelected={selectedTableIds?.has(table.id) ?? false}
+            onSelect={onTableSelect}
+            dependentRelationshipCount={dependentRelationshipCount}
+          />
+        );
+      })}
       {diagram.tables.length === 0 && (
         <div className="empty-canvas-message">
           Empty diagram canvas. Add tables and relationships to start designing.

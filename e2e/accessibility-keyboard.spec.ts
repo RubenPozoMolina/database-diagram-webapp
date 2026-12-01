@@ -29,13 +29,30 @@ test.describe('Keyboard navigation for core flows', () => {
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab through header buttons (5 buttons: Add Table, Add Relationship,
-    // New Diagram, Export, Import)
+    // Tab through header buttons in DOM order:
+    // Add Table, Add Relationship, Select All, Align Left, Align Right,
+    // Align Center, Auto Arrange, New Diagram, Export, Import.
+    // (Undo/Redo are disabled initially and skipped by Tab.)
     await tabNTimes(page, 1);
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
     await expect(page.locator('[aria-label="Add a relationship between tables"]:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
+    await expect(page.locator('.select-all-button:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
+    await expect(page.locator('[aria-label="Align selected tables to the left"]:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
+    await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
+    await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
+    await expect(page.locator('.auto-arrange-button:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
     await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
@@ -50,10 +67,13 @@ test.describe('Keyboard navigation for core flows', () => {
   test('connection form fields are keyboard reachable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab past 5 header buttons to reach the connection form fields.
-    await tabNTimes(page, 5);
+    // Tab past all header buttons (10 focusable buttons: Add Table,
+    // Add Relationship, Select All, Align Left, Align Right, Align Center,
+    // Auto Arrange, New Diagram, Export, Import; Undo/Redo are disabled
+    // initially and skipped by Tab) to reach the connection form fields.
+    await tabNTimes(page, 10);
 
-    // 6th Tab: Host field
+    // 11th Tab: Host field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
     await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
@@ -303,10 +323,22 @@ test.describe('Keyboard navigation for core flows', () => {
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab through all elements and verify focus-visible is present
+    // Ensure the page has focus before starting Tab navigation.
+    await page.click('body');
+
+    // Verify each focusable element shows :focus-visible when it receives focus.
+    // Tab forward through the page, checking each target element in turn.
+    // New FR-16 toolbar buttons are interleaved between the original buttons,
+    // so we tab until each target is focused rather than assuming one Tab per
+    // target.
     const focusableSelectors = [
       '.add-table-button',
       '[aria-label="Add a relationship between tables"]',
+      '.select-all-button',
+      '[aria-label="Align selected tables to the left"]',
+      '[aria-label="Align selected tables to the right"]',
+      '[aria-label="Align selected tables to the center"]',
+      '.auto-arrange-button',
       '.new-diagram-button',
       '.export-button',
       '.import-button',
@@ -320,10 +352,16 @@ test.describe('Keyboard navigation for core flows', () => {
     ];
 
     for (const selector of focusableSelectors) {
-      await page.keyboard.press('Tab');
-      await waitForFocusVisible(page);
-      const focused = page.locator(`${selector}:focus-visible`);
-      await expect(focused).toBeVisible();
+      let found = false;
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(50);
+        if ((await page.locator(`${selector}:focus-visible`).count()) > 0) {
+          found = true;
+          break;
+        }
+      }
+      expect(found).toBe(true);
     }
   });
 

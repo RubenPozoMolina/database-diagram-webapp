@@ -105,7 +105,6 @@ describe('App - undo/redo (FR-15)', () => {
   it('displays Undo and Redo buttons in the toolbar', () => {
     ensureRandomUUID();
     render(<App />);
-
     expect(
       screen.getByRole('button', { name: /Undo last editing operation/i }),
     ).toBeInTheDocument();
@@ -117,7 +116,6 @@ describe('App - undo/redo (FR-15)', () => {
   it('Undo button is disabled initially', () => {
     ensureRandomUUID();
     render(<App />);
-
     const undoButton = screen.getByRole('button', {
       name: /Undo last editing operation/i,
     });
@@ -127,7 +125,6 @@ describe('App - undo/redo (FR-15)', () => {
   it('Redo button is disabled initially', () => {
     ensureRandomUUID();
     render(<App />);
-
     const redoButton = screen.getByRole('button', {
       name: /Redo last undone operation/i,
     });
@@ -146,10 +143,12 @@ describe('App - undo/redo (FR-15)', () => {
       target: { value: 'users' },
     });
     fireEvent.click(screen.getByRole('button', { name: /create table/i }));
-
     expect(screen.getByText('users')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Undo last editing operation/i }),
+    ).not.toBeDisabled();
 
-    // Click Undo - table should disappear.
+    // Undo should remove the table.
     fireEvent.click(
       screen.getByRole('button', { name: /Undo last editing operation/i }),
     );
@@ -169,7 +168,6 @@ describe('App - undo/redo (FR-15)', () => {
       target: { value: 'users' },
     });
     fireEvent.click(screen.getByRole('button', { name: /create table/i }));
-
     expect(screen.getByText('users')).toBeInTheDocument();
 
     // Undo then Redo.
@@ -247,7 +245,12 @@ describe('App - undo/redo (FR-15)', () => {
     );
     expect(screen.queryByText('users')).not.toBeInTheDocument();
 
-    // Add a second table after undo.
+    // Redo should be enabled.
+    expect(
+      screen.getByRole('button', { name: /Redo last undone operation/i }),
+    ).not.toBeDisabled();
+
+    // Add a new table - should clear the redo stack.
     fireEvent.click(
       screen.getByRole('button', { name: /Add a new table to the canvas/i }),
     );

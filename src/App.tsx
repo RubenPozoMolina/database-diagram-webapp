@@ -311,6 +311,31 @@ export function App() {
     };
   }, [isDirty]);
 
+  // FR-15: Undo/Redo keyboard shortcuts (Ctrl+Z / Cmd+Z, Ctrl+Y / Cmd+Shift+Z)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isMac = navigator.platform.includes('Mac');
+      const ctrlOrCmd = isMac ? event.metaKey : event.ctrlKey;
+
+      if (ctrlOrCmd && event.key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        if (canUndo) undo();
+      }
+      if (ctrlOrCmd && event.key === 'y' && !event.shiftKey) {
+        event.preventDefault();
+        if (canRedo) redo();
+      }
+      if (ctrlOrCmd && event.key === 'z' && event.shiftKey) {
+        event.preventDefault();
+        if (canRedo) redo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [canUndo, canRedo, undo, redo]);
+
   const handleExportComplete = () => {
     markClean();
   };
@@ -415,6 +440,14 @@ export function App() {
           </button>
           <button
             type="button"
+            className="new-diagram-button"
+            onClick={handleNewDiagram}
+            aria-label="Create a new empty diagram"
+          >
+            New Diagram
+          </button>
+          <button
+            type="button"
             className="undo-button"
             onClick={undo}
             disabled={!canUndo}
@@ -430,14 +463,6 @@ export function App() {
             aria-label="Redo last undone operation"
           >
             Redo
-          </button>
-          <button
-            type="button"
-            className="new-diagram-button"
-            onClick={handleNewDiagram}
-            aria-label="Create a new empty diagram"
-          >
-            New Diagram
           </button>
           <ExportButton diagram={diagram} onComplete={handleExportComplete} />
           <ImportButton onImport={handleImport} onError={handleImportError} />

@@ -984,4 +984,368 @@ describe('useDiagram - undo/redo (FR-15)', () => {
       expect(table.y).toBe(50);
     });
   });
+
+  /* ---- FR-15: undo/redo tests ---- */
+
+  it('starts with undo and redo disabled', () => {
+    const { result } = renderHook(() => useDiagram());
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(false);
+  });
+
+  it('undo restores the previous diagram after adding a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(true);
+  });
+
+  it('undo restores the previous diagram after removing a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.removeTable(tableId);
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.diagram.tables[0].name).toBe('users');
+  });
+
+  it('undo restores the previous diagram after updating a table', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.updateTable(tableId, { name: 'renamed' });
+    });
+    expect(result.current.diagram.tables[0].name).toBe('renamed');
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables[0].name).toBe('users');
+  });
+
+  it('undo restores the previous diagram after updating table position', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const tableId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.updateTablePosition(tableId, { x: 100, y: 200 });
+    });
+    expect(result.current.diagram.tables[0].x).toBe(100);
+    expect(result.current.diagram.tables[0].y).toBe(200);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables[0].x).toBe(0);
+    expect(result.current.diagram.tables[0].y).toBe(0);
+  });
+
+  it('undo restores the previous diagram after adding a relationship', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+      result.current.addTable({
+        name: 'orders',
+        x: 300,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const userId = result.current.diagram.tables[0].id;
+    const orderId = result.current.diagram.tables[1].id;
+    act(() => {
+      result.current.addRelationship({
+        sourceTableId: userId,
+        targetTableId: orderId,
+      });
+    });
+    expect(result.current.diagram.relationships).toHaveLength(1);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.relationships).toHaveLength(0);
+  });
+
+  it('redo after undo brings back the undone change', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+
+    act(() => {
+      result.current.redo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.diagram.tables[0].name).toBe('users');
+    expect(result.current.canRedo).toBe(false);
+  });
+
+  it('multiple undos restore states in reverse order', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    const userId = result.current.diagram.tables[0].id;
+    act(() => {
+      result.current.addTable({
+        name: 'orders',
+        x: 300,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.diagram.tables).toHaveLength(2);
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.diagram.tables[0].name).toBe('users');
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+  });
+
+  it('redo after multiple undos restores states in forward order', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    act(() => {
+      result.current.addTable({
+        name: 'orders',
+        x: 300,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+
+    act(() => {
+      result.current.undo();
+    });
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+
+    act(() => {
+      result.current.redo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.diagram.tables[0].name).toBe('users');
+
+    act(() => {
+      result.current.redo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(2);
+    expect(result.current.diagram.tables[1].name).toBe('orders');
+  });
+
+  it('adding a new edit after undo clears the redo stack', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.canRedo).toBe(true);
+
+    act(() => {
+      result.current.addTable({
+        name: 'orders',
+        x: 300,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.canRedo).toBe(false);
+    expect(result.current.diagram.tables).toHaveLength(1);
+    expect(result.current.diagram.tables[0].name).toBe('orders');
+  });
+
+  it('undo is disabled when there is no history', () => {
+    const { result } = renderHook(() => useDiagram());
+    expect(result.current.canUndo).toBe(false);
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+  });
+
+  it('redo is disabled when there is no future', () => {
+    const { result } = renderHook(() => useDiagram());
+    expect(result.current.canRedo).toBe(false);
+    act(() => {
+      result.current.redo();
+    });
+    expect(result.current.diagram.tables).toHaveLength(0);
+  });
+
+  it('createNewDiagram clears the history stacks', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.canUndo).toBe(true);
+    act(() => {
+      result.current.createNewDiagram('New');
+    });
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(false);
+    expect(result.current.diagram.tables).toHaveLength(0);
+  });
+
+  it('setDiagram clears the history stacks', () => {
+    const { result } = renderHook(() => useDiagram());
+    act(() => {
+      result.current.addTable({
+        name: 'users',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      });
+    });
+    expect(result.current.canUndo).toBe(true);
+    const fresh = {
+      id: 'fresh-id',
+      name: 'Fresh',
+      tables: [],
+      relationships: [],
+      uniqueConstraints: [],
+    };
+    act(() => {
+      result.current.setDiagram(fresh);
+    });
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(false);
+    expect(result.current.diagram.name).toBe('Fresh');
+  });
 });
