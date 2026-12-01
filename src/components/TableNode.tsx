@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { findPrimaryKeyColumns } from '../types/diagram';
 import type { Column, Table, UniqueConstraint } from '../types/diagram';
 
 /* Common SQL data types offered when editing a column inline. */
@@ -58,6 +59,7 @@ export function TableNode({
   );
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(table.name);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingColumn, setEditingColumn] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<string | null>(null);
 
@@ -89,6 +91,12 @@ export function TableNode({
   const [editingConstraint, setEditingConstraint] = useState<string | null>(null);
   const [newConstraintName, setNewConstraintName] = useState('');
   const [newConstraintColumnIds, setNewConstraintColumnIds] = useState<string[]>([]);
+
+  // Primary key columns, computed for the collapsed (keys-only) view.
+  const pkColumns = React.useMemo(
+    () => findPrimaryKeyColumns(table),
+    [table.columns],
+  );
 
 
   const getColumnRef = React.useCallback(
@@ -182,6 +190,11 @@ export function TableNode({
   const handleDeleteTable = useCallback(() => {
     onDeleteTable(table.id);
   }, [table.id, onDeleteTable]);
+
+  /* ---- Collapse / Expand ---- */
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
 
   React.useEffect(() => {
     window.addEventListener('pointermove', handleDragMove);
@@ -535,6 +548,14 @@ export function TableNode({
         </div>
         <button
           type="button"
+          className="collapse-table"
+          onClick={toggleCollapse}
+          aria-label={isCollapsed ? `Expand table ${table.name}` : `Collapse table ${table.name}`}
+        >
+          {isCollapsed ? 'Expand' : 'Collapse'}
+        </button>
+        <button
+          type="button"
           className="delete-table"
           onClick={handleDeleteTable}
           aria-label={`Delete table ${table.name}`}
@@ -542,8 +563,9 @@ export function TableNode({
           Delete
         </button>
       </div>
-      <div className="table-columns">
-        {table.columns.map((column) => (
+      {!isCollapsed ? (
+        <div className="table-columns">
+          {table.columns.map((column) => (
           <div
             key={column.id}
             ref={getColumnRef(column.id)}
@@ -870,8 +892,26 @@ export function TableNode({
           + Add column
         </button>
       </div>
+      ) : (
+        <div className="table-keys-only">
+          <span className="keys-only-label">Keys:</span>
+          {pkColumns.length > 0 ? (
+            pkColumns.map((column) => (
+              <span
+                key={column.id}
+                className="pk-key"
+                aria-label={`Primary key ${column.name}`}
+              >
+                🔑 PK {column.name}
+              </span>
+            ))
+          ) : (
+            <span className="pk-key">No primary key</span>
+          )}
+        </div>
+      )}
 
-      {uniqueConstraints.length > 0 && (
+      {!isCollapsed && uniqueConstraints.length > 0 && (
         <div className="table-unique-constraints">
           <span className="unique-constraints-label">Unique constraints:</span>
           {uniqueConstraints.map((uc) => {

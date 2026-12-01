@@ -24,10 +24,14 @@ const makeTable = (overrides: Partial<Table> = {}): Table => ({
   ...overrides,
 });
 
-const renderTableNode = (table = makeTable()) =>
+const renderTableNode = (
+  table = makeTable(),
+  uniqueConstraints: UniqueConstraint[] = [],
+) =>
   render(
     <TableNode
       table={table}
+      uniqueConstraints={uniqueConstraints}
       onUpdatePosition={vi.fn()}
       onUpdateTable={vi.fn()}
       onDeleteTable={vi.fn()}
@@ -1286,5 +1290,86 @@ describe('TableNode', () => {
     // width = 200 + (100 - 360) = -60 -> clamped to 160
     // height = 100 + (50 - 180) = -30 -> clamped to 80
     expect(onUpdateTable).toHaveBeenCalledWith('t1', { width: 160, height: 80 });
+  });
+
+  /* ---- FR-17: collapse / expand table to show only name and keys ---- */
+
+  it('renders the collapse toggle and starts expanded by default', () => {
+    renderTableNode();
+    expect(
+      screen.getByRole('button', { name: 'Collapse table users' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/id: integer/)).toBeInTheDocument();
+    expect(screen.queryByText('Keys:')).toBeNull();
+  });
+
+  it('collapses the table to show only name and PK chips when toggle is clicked', () => {
+    renderTableNode(
+      makeTable({
+        columns: [
+          makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+          makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse table users' }));
+    expect(
+      screen.getByRole('button', { name: 'Expand table users' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/id: integer/)).toBeNull();
+    expect(screen.queryByText(/email: varchar/)).toBeNull();
+    expect(screen.getByText('Keys:')).toBeInTheDocument();
+    expect(screen.getByText(/🔑 PK id/)).toBeInTheDocument();
+  });
+
+  it('expands a collapsed table and restores the full column list', () => {
+    renderTableNode(
+      makeTable({
+        columns: [
+          makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+          makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse table users' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand table users' }));
+    expect(
+      screen.getByRole('button', { name: 'Collapse table users' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/id: integer/)).toBeInTheDocument();
+    expect(screen.getByText(/email: varchar/)).toBeInTheDocument();
+    expect(screen.queryByText('Keys:')).toBeNull();
+  });
+
+  it('shows "No primary key" when a collapsed table has no PK column', () => {
+    renderTableNode(
+      makeTable({
+        columns: [
+          makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: false }),
+          makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse table users' }));
+    expect(screen.getByText('Keys:')).toBeInTheDocument();
+    expect(screen.getByText('No primary key')).toBeInTheDocument();
+    expect(screen.queryByText(/🔑 PK/)).toBeNull();
+  });
+
+  it('hides indexes and unique-constraints sections when collapsed', () => {
+    renderTableNode(
+      makeTable({
+        columns: [
+          makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        ],
+        indexes: [{ id: 'i1', tableId: 't1', name: 'idx_id', columnIds: ['c1'] }],
+      }),
+      [{ id: 'uc1', tableId: 't1', columnIds: ['c1'], name: 'users_id_key' }],
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse table users' }));
+    expect(screen.queryByText('Indexes')).toBeNull();
+    expect(screen.queryByText('Unique constraints')).toBeNull();
+    expect(screen.queryByText('UQ')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add a new column to this table/i })).toBeNull();
   });
 });
