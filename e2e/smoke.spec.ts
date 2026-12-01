@@ -197,10 +197,11 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
       const file = new File([fileContent], fileName, { type: 'application/json' });
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(file);
-      const event = new DragEvent('drop', {
-        bubbles: true,
-        cancelable: true,
-        dataTransfer,
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: dataTransfer,
+        writable: false,
+        configurable: true,
       });
       canvasEl.dispatchEvent(event);
     }, { fileName: 'drag-drop-diagram.json', fileContent: JSON.stringify(smallDiagram, null, 2) });
