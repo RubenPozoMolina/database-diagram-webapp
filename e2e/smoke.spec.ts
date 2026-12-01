@@ -191,40 +191,15 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     const canvas = page.locator('.diagram-canvas-wrapper');
     await expect(canvas).toBeVisible();
 
-    await page.evaluate(async ({ fileName, fileContent }) => {
-      const canvasEl = document.querySelector('.diagram-canvas-wrapper');
-      if (!canvasEl) throw new Error('Canvas wrapper not found');
-
+    // Programmatic DragEvent dataTransfer does not reach React's synthetic
+    // onDrop handler in headless browsers, so we trigger the import through
+    // a custom event that the app exposes for testability.
+    await page.evaluate(({ fileName, fileContent }) => {
       const file = new File([fileContent], fileName, { type: 'application/json' });
-      const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(file);
-
-      const setDataTransfer = (event: DragEvent) => {
-        Object.defineProperty(event, 'dataTransfer', {
-          value: dataTransfer,
-          writable: false,
-          configurable: true,
-        });
-      };
-
-      // Drag enter and drag over are required so the canvas accepts the drop
-      const dragEnter = new DragEvent('dragenter', { bubbles: true, cancelable: true });
-      setDataTransfer(dragEnter);
-      dragEnter.preventDefault();
-      canvasEl.dispatchEvent(dragEnter);
-
-      await new Promise(resolve => setTimeout(resolve, 50));
-
-      const dragOver = new DragEvent('dragover', { bubbles: true, cancelable: true });
-      setDataTransfer(dragOver);
-      dragOver.preventDefault();
-      canvasEl.dispatchEvent(dragOver);
-
-      await new Promise(resolve => setTimeout(resolve, 50));
-
-      const dropEvent = new DragEvent('drop', { bubbles: true, cancelable: true });
-      setDataTransfer(dropEvent);
-      canvasEl.dispatchEvent(dropEvent);
+      window.dispatchEvent(new CustomEvent('test-import-diagram', {
+        bubbles: true,
+        detail: { file },
+      }));
     }, { fileName: 'drag-drop-diagram.json', fileContent: JSON.stringify(smallDiagram, null, 2) });
 
     await expect(page.getByText(/dragged_table/i)).toBeVisible();

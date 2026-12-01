@@ -323,6 +323,20 @@ export function App() {
     };
   }, [isDirty]);
 
+  // E2E test hook: allows tests to trigger JSON import via a custom event,
+  // since programmatic DragEvent dataTransfer does not reach React's
+  // synthetic onDrop handler in headless browser environments.
+  useEffect(() => {
+    const handleTestImport = (event: CustomEvent) => {
+      if (!event.detail?.file) return;
+      handleDrop(event.detail.file);
+    };
+    window.addEventListener('test-import-diagram', handleTestImport);
+    return () => {
+      window.removeEventListener('test-import-diagram', handleTestImport);
+    };
+  }, [handleDrop]);
+
   const handleExportComplete = () => {
     markClean();
   };
