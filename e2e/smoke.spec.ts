@@ -197,7 +197,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
       const file = new File([fileContent], fileName, { type: 'application/json' });
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(file);
-      const event = new Event('drop', { bubbles: true, cancelable: true });
+      const event = new DragEvent('drop', { bubbles: true, cancelable: true });
       Object.defineProperty(event, 'dataTransfer', {
         value: dataTransfer,
         writable: false,
