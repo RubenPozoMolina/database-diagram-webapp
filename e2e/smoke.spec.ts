@@ -200,18 +200,24 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
       dataTransfer.items.add(file);
 
       const setDataTransfer = (event: DragEvent) => {
-        (event as any).dataTransfer = dataTransfer;
+        Object.defineProperty(event, 'dataTransfer', {
+          value: dataTransfer,
+          writable: false,
+          configurable: true,
+        });
       };
 
-      // Browsers require preventDefault on dragenter/dragover before drop can fire
+      // Drag enter and drag over are required so the canvas accepts the drop
       const dragEnter = new DragEvent('dragenter', { bubbles: true, cancelable: true });
       setDataTransfer(dragEnter);
+      dragEnter.preventDefault();
       canvasEl.dispatchEvent(dragEnter);
 
       await new Promise(resolve => setTimeout(resolve, 50));
 
       const dragOver = new DragEvent('dragover', { bubbles: true, cancelable: true });
       setDataTransfer(dragOver);
+      dragOver.preventDefault();
       canvasEl.dispatchEvent(dragOver);
 
       await new Promise(resolve => setTimeout(resolve, 50));
