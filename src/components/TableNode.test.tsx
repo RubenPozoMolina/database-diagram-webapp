@@ -408,7 +408,7 @@ describe('TableNode', () => {
     });
   });
 
-  it('removes a column from the table', () => {
+  it('shows confirmation when Remove column is clicked; onRemoveColumn not called yet', () => {
     const onRemoveColumn = vi.fn();
     render(
       <TableNode
@@ -433,10 +433,17 @@ describe('TableNode', () => {
     );
     fireEvent.doubleClick(screen.getByText(/id: integer/));
     fireEvent.click(screen.getByRole('button', { name: /Remove column id/i }));
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+    // onRemoveColumn must NOT be called until confirmed.
+    expect(onRemoveColumn).not.toHaveBeenCalled();
+
+    // Confirm deletion.
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onRemoveColumn).toHaveBeenCalledWith('t1', 'c1');
   });
 
-  it('calls onDeleteTable with the table id when the Delete button is clicked', () => {
+  it('shows confirmation dialog when Delete is clicked; onDeleteTable not called yet', () => {
     const onDeleteTable = vi.fn();
     render(
       <TableNode
@@ -455,7 +462,41 @@ describe('TableNode', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Delete table users/i }),
     );
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+    // onDeleteTable must NOT be called until confirmed.
+    expect(onDeleteTable).not.toHaveBeenCalled();
+
+    // Confirm deletion.
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onDeleteTable).toHaveBeenCalledWith('t1');
+  });
+
+  it('cancels table deletion when Cancel is clicked in the confirmation dialog', () => {
+    const onDeleteTable = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+      onDeleteTable={onDeleteTable}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+      onAddUniqueConstraint={vi.fn()}
+      onRemoveUniqueConstraint={vi.fn()}
+      onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Delete table users/i }),
+    );
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+
+    // Cancel should dismiss the dialog without deleting.
+    fireEvent.click(screen.getByRole('button', { name: /Cancel and keep editing/i }));
+    expect(screen.queryByRole('dialog', { name: /Confirm deletion/i })).not.toBeInTheDocument();
+    expect(onDeleteTable).not.toHaveBeenCalled();
   });
 
   /* ---- STORY-007: index tests ---- */

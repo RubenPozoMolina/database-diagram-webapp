@@ -40,7 +40,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Confirm discard.
-    await page.getByRole('button', { name: /Confirm and discard changes/i }).click();
+    await page.getByRole('button', { name: /Confirm/i }).click();
 
     // Dialog closes and canvas is empty again.
     await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -149,7 +149,7 @@ test.describe('Unsaved changes guard (FR-50)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Confirm discard and import.
-    await page.getByRole('button', { name: /Confirm and discard changes/i }).click();
+    await page.getByRole('button', { name: /Confirm/i }).click();
 
     // Imported diagram replaces the old one.
     await expect(page.getByText('users')).not.toBeVisible();
