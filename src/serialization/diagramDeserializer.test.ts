@@ -705,6 +705,248 @@ describe('deserializeDiagram', () => {
   });
 });
 
+describe('FR-27: tolerates unknown optional properties', () => {
+  const baseExport = buildSerializedExport();
+
+  it('tolerates unknown properties at the root level', () => {
+    const payload = {
+      ...baseExport,
+      unknownRootField: 'should-be-ignored',
+      anotherUnknown: 42,
+    } as unknown as SerializedExport;
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.id).toBe('diagram-1');
+    expect(diagram.name).toBe('Test Diagram');
+  });
+
+  it('tolerates unknown properties on the diagram root', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        unknownDiagramField: 'ignored',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.id).toBe('diagram-1');
+    expect(diagram.name).toBe('Test Diagram');
+    expect(diagram.tables).toEqual([]);
+    expect(diagram.relationships).toEqual([]);
+  });
+
+  it('tolerates unknown properties on a table', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        tables: [
+          {
+            id: 'table-1',
+            name: 'users',
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 100,
+            columns: [],
+            unknownTableField: 'ignored',
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.tables).toHaveLength(1);
+    expect(diagram.tables[0].name).toBe('users');
+  });
+
+  it('tolerates unknown properties on a column', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        tables: [
+          {
+            id: 'table-1',
+            name: 'users',
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 100,
+            columns: [
+              {
+                id: 'col-1',
+                name: 'id',
+                type: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+                unique: false,
+                defaultValue: null,
+                comment: null,
+                unknownColumnField: 'ignored',
+              },
+            ],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.tables[0].columns).toHaveLength(1);
+    expect(diagram.tables[0].columns[0].name).toBe('id');
+  });
+
+  it('tolerates unknown properties on a relationship', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        tables: [
+          { id: 't1', name: 'one', x: 0, y: 0, width: 100, height: 100, columns: [] },
+          { id: 't2', name: 'two', x: 0, y: 0, width: 100, height: 100, columns: [] },
+        ],
+        relationships: [
+          {
+            id: 'rel-1',
+            sourceTableId: 't2',
+            sourceColumnId: null,
+            targetTableId: 't1',
+            targetColumnId: null,
+            onDelete: 'no action',
+            onUpdate: 'no action',
+            unknownRelationshipField: 'ignored',
+          },
+        ],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.relationships).toHaveLength(1);
+    expect(diagram.relationships[0].id).toBe('rel-1');
+  });
+
+  it('tolerates unknown properties on an index', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        tables: [
+          {
+            id: 'table-1',
+            name: 'users',
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 100,
+            columns: [
+              {
+                id: 'col-1',
+                name: 'id',
+                type: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+                unique: false,
+                defaultValue: null,
+                comment: null,
+              },
+            ],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [
+          {
+            id: 'idx-1',
+            tableId: 'table-1',
+            columnIds: ['col-1'],
+            unique: false,
+            name: 'users_id_idx',
+            unknownIndexField: 'ignored',
+          },
+        ],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.tables[0].indexes).toHaveLength(1);
+    expect(diagram.tables[0].indexes[0].name).toBe('users_id_idx');
+  });
+
+  it('tolerates unknown properties on a unique constraint', () => {
+    const payload = buildSerializedExport({
+      diagram: {
+        ...buildSerializedDiagram(),
+        tables: [
+          {
+            id: 'table-1',
+            name: 'users',
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 100,
+            columns: [
+              {
+                id: 'col-1',
+                name: 'id',
+                type: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+                unique: false,
+                defaultValue: null,
+                comment: null,
+              },
+            ],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [
+          {
+            id: 'uc-1',
+            tableId: 'table-1',
+            columnIds: ['col-1'],
+            name: 'users_id_key',
+            unknownUcField: 'ignored',
+          },
+        ],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    });
+    const diagram = deserializeDiagram(payload);
+    expect(diagram.uniqueConstraints).toHaveLength(1);
+    expect(diagram.uniqueConstraints[0].name).toBe('users_id_key');
+  });
+
+  it('deserializeJson tolerates unknown properties', () => {
+    const original = buildDiagramWithContent();
+    const serialized = serializeDiagram(original);
+    const withUnknown = {
+      ...serialized,
+      unknownTopLevel: 'ignored',
+      diagram: {
+        ...serialized.diagram,
+        unknownDiagramLevel: 'ignored',
+      },
+    } as unknown;
+    const diagram = deserializeJson(withUnknown);
+    expect(diagram.id).toBe(original.id);
+    expect(diagram.name).toBe(original.name);
+    expect(diagram.tables).toHaveLength(original.tables.length);
+  });
+});
+
 describe('deserializeJson', () => {
   it('deserializes a valid parsed JSON value', () => {
     const original = buildDiagramWithContent();
