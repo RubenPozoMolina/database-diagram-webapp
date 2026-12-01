@@ -328,14 +328,25 @@ export function App() {
   // synthetic onDrop handler in headless browser environments.
   useEffect(() => {
     const handleTestImport = (event: CustomEvent) => {
-      if (!event.detail?.file) return;
-      handleDrop(event.detail.file);
+      if (!event.detail?.diagramJson) return;
+      try {
+        const parsed = JSON.parse(event.detail.diagramJson);
+        const diagram = deserializeJson(parsed);
+        setDiagram(diagram);
+        setImportErrorState(null);
+      } catch (err) {
+        setImportErrorState(
+          err instanceof DiagramImportError
+            ? err.message
+            : 'Import failed: invalid diagram file.',
+        );
+      }
     };
     window.addEventListener('test-import-diagram', handleTestImport);
     return () => {
       window.removeEventListener('test-import-diagram', handleTestImport);
     };
-  }, [handleDrop]);
+  }, [setDiagram, setImportErrorState]);
 
   const handleExportComplete = () => {
     markClean();

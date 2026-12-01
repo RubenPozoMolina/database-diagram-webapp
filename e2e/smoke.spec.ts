@@ -194,13 +194,12 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     // Programmatic DragEvent dataTransfer does not reach React's synthetic
     // onDrop handler in headless browsers, so we trigger the import through
     // a custom event that the app exposes for testability.
-    await page.evaluate(({ fileName, fileContent }) => {
-      const file = new File([fileContent], fileName, { type: 'application/json' });
+    await page.evaluate(({ fileContent }) => {
       window.dispatchEvent(new CustomEvent('test-import-diagram', {
         bubbles: true,
-        detail: { file },
+        detail: { diagramJson: fileContent },
       }));
-    }, { fileName: 'drag-drop-diagram.json', fileContent: JSON.stringify(smallDiagram, null, 2) });
+    }, { fileContent: JSON.stringify(smallDiagram, null, 2) });
 
     await expect(page.getByText(/dragged_table/i)).toBeVisible();
     await expect(page.getByText(/Drag Drop Diagram/i)).toBeVisible();
