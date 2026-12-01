@@ -191,4 +191,105 @@ describe('generateDDL', () => {
     expect(firstCreateTable).toBeGreaterThanOrEqual(0);
     expect(firstAlterTable).toBeGreaterThan(firstCreateTable);
   });
+
+  it('emits ALTER TABLE ... ADD CONSTRAINT UNIQUE for single-column unique constraints', () => {
+    const diagram = buildDiagram();
+    diagram.uniqueConstraints.push({
+      id: 'uc-users-email',
+      tableId: 'table-users',
+      columnIds: ['col-users-email'],
+      name: 'uq_users_email',
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain(
+      'ALTER TABLE "users" ADD CONSTRAINT "uq_users_email" UNIQUE ("email")',
+    );
+  });
+
+  it('emits ALTER TABLE ... ADD CONSTRAINT UNIQUE for composite unique constraints', () => {
+    const diagram = buildDiagram();
+    diagram.uniqueConstraints.push({
+      id: 'uc-orders-user-total',
+      tableId: 'table-orders',
+      columnIds: ['col-orders-user-id', 'col-orders-total'],
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain(
+      'ALTER TABLE "orders" ADD CONSTRAINT "uk_orders_user_id_total" UNIQUE ("user_id", "total")',
+    );
+  });
+
+  it('emits CREATE INDEX for plain single-column indexes', () => {
+    const diagram = buildDiagram();
+    diagram.tables.find((t) => t.id === 'table-users')!.indexes.push({
+      id: 'idx-users-email',
+      tableId: 'table-users',
+      name: 'idx_users_email',
+      columnIds: ['col-users-email'],
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain(
+      'CREATE INDEX "idx_users_email" ON "users" ("email")',
+    );
+  });
+
+  it('emits CREATE UNIQUE INDEX for unique single-column indexes', () => {
+    const diagram = buildDiagram();
+    diagram.tables.find((t) => t.id === 'table-users')!.indexes.push({
+      id: 'idx-users-email',
+      tableId: 'table-users',
+      name: 'idx_users_email',
+      columnIds: ['col-users-email'],
+      unique: true,
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain(
+      'CREATE UNIQUE INDEX "idx_users_email" ON "users" ("email")',
+    );
+  });
+
+  it('emits CREATE [UNIQUE] INDEX for composite indexes', () => {
+    const diagram = buildDiagram();
+    diagram.tables.find((t) => t.id === 'table-orders')!.indexes.push({
+      id: 'idx-orders-user-total',
+      tableId: 'table-orders',
+      name: 'idx_orders_user_total',
+      columnIds: ['col-orders-user-id', 'col-orders-total'],
+      unique: true,
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain(
+      'CREATE UNIQUE INDEX "idx_orders_user_total" ON "orders" ("user_id", "total")',
+    );
+  });
+
+  it('keeps existing DDL output for tables, columns, PK and FK unchanged when constraints and indexes exist', () => {
+    const diagram = buildDiagram();
+    diagram.uniqueConstraints.push({
+      id: 'uc-users-email',
+      tableId: 'table-users',
+      columnIds: ['col-users-email'],
+      name: 'uq_users_email',
+    });
+    diagram.tables.find((t) => t.id === 'table-users')!.indexes.push({
+      id: 'idx-users-email',
+      tableId: 'table-users',
+      name: 'idx_users_email',
+      columnIds: ['col-users-email'],
+    });
+
+    const ddl = generateDDL(diagram);
+    expect(ddl).toContain('CREATE TABLE "users"');
+    expect(ddl).toContain('CREATE TABLE "orders"');
+    expect(ddl).toContain('"id" SERIAL PRIMARY KEY');
+    expect(ddl).toContain('"email" VARCHAR NOT NULL');
+    expect(ddl).toContain('ADD CONSTRAINT');
+    expect(ddl).toContain('FOREIGN KEY');
+    expect(ddl).toContain('REFERENCES');
+  });
 });
