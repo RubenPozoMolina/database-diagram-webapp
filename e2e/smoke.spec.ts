@@ -191,7 +191,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     const canvas = page.locator('.diagram-canvas-wrapper');
     await expect(canvas).toBeVisible();
 
-    await page.evaluate(({ fileName, fileContent }) => {
+    await page.evaluate(async ({ fileName, fileContent }) => {
       const canvasEl = document.querySelector('.diagram-canvas-wrapper');
       if (!canvasEl) throw new Error('Canvas wrapper not found');
 
@@ -200,11 +200,7 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
       dataTransfer.items.add(file);
 
       const setDataTransfer = (event: DragEvent) => {
-        Object.defineProperty(event, 'dataTransfer', {
-          value: dataTransfer,
-          writable: false,
-          configurable: true,
-        });
+        (event as any).dataTransfer = dataTransfer;
       };
 
       // Browsers require preventDefault on dragenter/dragover before drop can fire
@@ -212,9 +208,13 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
       setDataTransfer(dragEnter);
       canvasEl.dispatchEvent(dragEnter);
 
+      await new Promise(resolve => setTimeout(resolve, 50));
+
       const dragOver = new DragEvent('dragover', { bubbles: true, cancelable: true });
       setDataTransfer(dragOver);
       canvasEl.dispatchEvent(dragOver);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
 
       const dropEvent = new DragEvent('drop', { bubbles: true, cancelable: true });
       setDataTransfer(dropEvent);
