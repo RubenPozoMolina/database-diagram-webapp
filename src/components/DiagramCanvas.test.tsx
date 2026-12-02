@@ -458,7 +458,7 @@ describe('DiagramCanvas', () => {
     expect(d).toContain('510 100');
   });
 
-  /* ---- FR-20: drag-and-drop JSON import ---- */
+/* ---- FR-20: drag-and-drop JSON import ---- */
 
   it('calls onDrop with the dropped file when a file is dropped on the canvas', () => {
     const onDrop = vi.fn();
@@ -526,7 +526,7 @@ describe('DiagramCanvas', () => {
 
   it('shows drag-active visual state during drag-over', () => {
     const diagram = createEmptyDiagram();
-    render(
+    const { container } = render(
       <DiagramCanvas
         diagram={diagram}
         onTablePositionUpdate={() => {}}
@@ -542,7 +542,7 @@ describe('DiagramCanvas', () => {
       />,
     );
 
-    const canvas = document.querySelector('.diagram-canvas-wrapper');
+    const canvas = container.querySelector('.diagram-canvas-wrapper');
     expect(canvas).not.toBeNull();
     expect(canvas).not.toHaveClass('drag-active');
 
@@ -555,5 +555,120 @@ describe('DiagramCanvas', () => {
 
     fireEvent.dragLeave(canvas!, dragEvent);
     expect(canvas).not.toHaveClass('drag-active');
+  });
+
+  /* ---- FR-16: table selection ---- */
+
+  it('renders tables with isSelected based on selectedTableIds', () => {
+    const diagram = createEmptyDiagram();
+    diagram.tables.push(
+      {
+        id: 'table-1',
+        name: 'users',
+        x: 50,
+        y: 50,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      },
+      {
+        id: 'table-2',
+        name: 'orders',
+        x: 300,
+        y: 50,
+        width: 220,
+        height: 120,
+        columns: [],
+        indexes: [],
+      },
+    );
+    const selectedTableIds = new Set(['table-1']);
+    const onTableSelect = vi.fn();
+    render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+        selectedTableIds={selectedTableIds}
+        onTableSelect={onTableSelect}
+      />,
+    );
+    // Both tables are rendered.
+    expect(screen.getByText('users')).toBeInTheDocument();
+    expect(screen.getByText('orders')).toBeInTheDocument();
+    // The selected table (table-1 / users) has aria-selected=true.
+    const usersRegion = screen.getByRole('region', { name: 'Table users' });
+    expect(usersRegion).toHaveAttribute('aria-selected', 'true');
+    const ordersRegion = screen.getByRole('region', { name: 'Table orders' });
+    expect(ordersRegion).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('calls onTableSelect when a table is clicked', () => {
+    const diagram = createEmptyDiagram();
+    diagram.tables.push({
+      id: 'table-1',
+      name: 'users',
+      x: 50,
+      y: 50,
+      width: 220,
+      height: 120,
+      columns: [],
+      indexes: [],
+    });
+    const onTableSelect = vi.fn();
+    render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+        selectedTableIds={new Set(['table-1'])}
+        onTableSelect={onTableSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    fireEvent.mouseDown(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.mouseUp(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    expect(onTableSelect).toHaveBeenCalledWith('table-1');
+  });
+
+  it('calls onCanvasClick when the canvas background is clicked', () => {
+    const diagram = createEmptyDiagram();
+    const onCanvasClick = vi.fn();
+    render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+        onCanvasClick={onCanvasClick}
+      />,
+    );
+    const wrapper = screen.getByText(/Empty diagram canvas/i);
+    fireEvent.click(wrapper);
+    expect(onCanvasClick).toHaveBeenCalled();
   });
 });

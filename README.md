@@ -94,7 +94,7 @@ All tests run inside Docker containers (never on the host), per the
 docker run --rm --init --cap-drop ALL --security-opt no-new-privileges \
   --pids-limit 512 --memory 2g --shm-size 1g \
   --user "$(id -u):$(id -g)" --tmpfs /tmp -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
-  -v "$(pwd)":/work:ro -v "$(pwd)/qa-artifacts":/artifacts -w /work \
+  -v "$(pwd)":/work:rw -v "$(pwd)/qa-artifacts":/artifacts -w /work \
   node:20-alpine \
   sh -c "npm ci --ignore-scripts && npm test"
 ```
@@ -332,7 +332,7 @@ Confirm the application is reachable at `http://localhost:8080/` and that
 ```bash
 docker run --rm --init --cap-drop ALL --security-opt no-new-privileges \
   --user "$(id -u):$(id -g)" --tmpfs /tmp -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
-  -v "$(pwd)":/work:ro -w /work \
+  -v "$(pwd)":/work:rw -w /work \
   node:20-alpine \
   sh -c "npm ci --ignore-scripts && npm run lint"
 ```
