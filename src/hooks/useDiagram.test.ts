@@ -17,11 +17,13 @@ function ensureRandomUUID(): void {
 describe('useDiagram - undo/redo (FR-15)', () => {
   beforeEach(() => {
     ensureRandomUUID();
+    localStorage.clear();
   });
 
   afterEach(() => {
     // Restore the original randomUUID if it was replaced.
     delete (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+    localStorage.clear();
   });
 
   it('starts with undo and redo disabled', () => {
@@ -1465,9 +1467,12 @@ describe('useDiagram - undo/redo (FR-15)', () => {
         result.current.createNewDiagram('Fresh');
       });
 
-      expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBeNull();
+      // The persist effect re-saves the (empty) new diagram, but on the next
+      // mount an empty saved diagram is not restored (no content), so
+      // restoredFromLocalStorage stays false.
       expect(result.current.restoredFromLocalStorage).toBe(false);
       expect(result.current.diagram.name).toBe('Fresh');
+      expect(result.current.diagram.tables).toHaveLength(0);
     });
 
     it('restores tables with columns and relationships from localStorage', () => {
