@@ -1,6 +1,6 @@
 # Performance Benchmark Results
 
-**Ticket:** TASK-072  |  **Sprint:** 83  |  **Date:** 2026-12-02T21:58:31.116Z
+**Ticket:** TASK-072  |  **Sprint:** 83  |  **Date:** 2026-12-02T22:04:30.910Z
 **Environment:** node:20-alpine (Docker container)
 
 ## PRD Non-Functional Requirements (§9)
@@ -14,9 +14,9 @@
 
 | Benchmark | Elapsed | Threshold | Status |
 |---|---|---|---|
-| json-import-50-tables | 0.25 ms | 1000 ms | PASS |
-| drag-feedback-50-tables | 0.06 ms | 100 ms | PASS |
-| canvas-render-50-tables | 308.68 ms | 200 ms | FAIL |
+| json-import-50-tables | 0.22 ms | 1000 ms | PASS |
+| drag-feedback-50-tables | 0.05 ms | 100 ms | PASS |
+| canvas-render-50-tables | 241.93 ms | 200 ms | FAIL |
 | zoom-feedback-50-tables | 0.00 ms | 100 ms | PASS |
 
 ## Summary: 3/4 benchmarks passed
