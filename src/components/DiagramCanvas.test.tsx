@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DiagramCanvas } from './DiagramCanvas';
 import { createEmptyDiagram } from '../types/diagram';
@@ -458,6 +458,105 @@ describe('DiagramCanvas', () => {
     expect(d).toContain('510 100');
   });
 
+/* ---- FR-20: drag-and-drop JSON import ---- */
+
+  it('calls onDrop with the dropped file when a file is dropped on the canvas', () => {
+    const onDrop = vi.fn();
+    const diagram = createEmptyDiagram();
+    render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+        onDrop={onDrop}
+      />,
+    );
+
+    const canvas = document.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+
+    const file = new File(['{}'], 'diagram.json', { type: 'application/json' });
+    const event = {
+      preventDefault: vi.fn(),
+      dataTransfer: { files: [file] },
+    } as unknown as React.DragEvent;
+
+    fireEvent.drop(canvas!, event);
+    expect(onDrop).toHaveBeenCalledWith(file);
+  });
+
+  it('does not call onDrop when no onDrop prop is provided', () => {
+    const diagram = createEmptyDiagram();
+    const { container } = render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+      />,
+    );
+
+    const canvas = container.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+
+    const file = new File(['{}'], 'diagram.json', { type: 'application/json' });
+    const event = {
+      preventDefault: vi.fn(),
+      dataTransfer: { files: [file] },
+    } as unknown as React.DragEvent;
+
+    fireEvent.drop(canvas!, event);
+    // Should not throw when onDrop is undefined
+  });
+
+  it('shows drag-active visual state during drag-over', () => {
+    const diagram = createEmptyDiagram();
+    const { container } = render(
+      <DiagramCanvas
+        diagram={diagram}
+        onTablePositionUpdate={() => {}}
+        onTableUpdate={() => {}}
+        onDeleteTable={() => {}}
+        onDeleteRelationship={() => {}}
+        onAddColumn={() => {}}
+        onRemoveColumn={() => {}}
+        onUpdateColumn={() => {}}
+        onAddUniqueConstraint={() => {}}
+        onRemoveUniqueConstraint={() => {}}
+        onUpdateUniqueConstraint={() => {}}
+      />,
+    );
+
+    const canvas = container.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+    expect(canvas).not.toHaveClass('drag-active');
+
+    const dragEvent = {
+      preventDefault: vi.fn(),
+    } as unknown as React.DragEvent;
+
+    fireEvent.dragOver(canvas!, dragEvent);
+    expect(canvas).toHaveClass('drag-active');
+
+    fireEvent.dragLeave(canvas!, dragEvent);
+    expect(canvas).not.toHaveClass('drag-active');
+  });
+
   /* ---- FR-16: table selection ---- */
 
   it('renders tables with isSelected based on selectedTableIds', () => {
@@ -539,6 +638,7 @@ describe('DiagramCanvas', () => {
         onAddUniqueConstraint={() => {}}
         onRemoveUniqueConstraint={() => {}}
         onUpdateUniqueConstraint={() => {}}
+        selectedTableIds={new Set(['table-1'])}
         onTableSelect={onTableSelect}
       />,
     );

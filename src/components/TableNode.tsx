@@ -73,6 +73,7 @@ export function TableNode({
   );
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(table.name);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingColumn, setEditingColumn] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<string | null>(null);
   const [isConfirmDeleteTable, setIsConfirmDeleteTable] = useState(false);
@@ -114,17 +115,13 @@ export function TableNode({
   const [newConstraintName, setNewConstraintName] = useState('');
   const [newConstraintColumnIds, setNewConstraintColumnIds] = useState<string[]>([]);
 
+  // Primary key columns, computed for the collapsed (keys-only) view.
   // Columns that are primary keys. Shown when the table is collapsed so the
   // user can see the table name and its keys only (FR-17).
-  const pkColumns = findPrimaryKeyColumns(table);
-
-  // Collapse / expand UI state. Defaults to expanded so the full column list
-  // is shown until the user chooses to collapse a table to its name and keys.
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  const toggleCollapse = useCallback(() => {
-    setIsCollapsed((prev) => !prev);
-  }, []);
+  const pkColumns = React.useMemo(
+    () => findPrimaryKeyColumns(table),
+    [table.columns],
+  );
 
 
   const getColumnRef = React.useCallback(
@@ -224,6 +221,11 @@ export function TableNode({
     onDeleteTable(table.id);
   }, [table.id, onDeleteTable, setIsConfirmDeleteTable]);
 
+  /* ---- Collapse / Expand ---- */
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
+
   React.useEffect(() => {
     window.addEventListener('pointermove', handleDragMove);
     window.addEventListener('pointerup', handleDragEnd);
@@ -271,11 +273,8 @@ export function TableNode({
     onColumnPositionUpdate(table.id, columnPositions);
   }, [table.id, columnIds, onColumnPositionUpdate]);
 
-  // Drag: follow the mouse and report the new position to the diagram so the
-  // canvas updates when a table is moved.
-
-  /* ---- Click-to-select ---- */
-
+  // Click-to-select: on mouse up, treat a pure click (no meaningful movement)
+  // as a table selection.
   const handleTableMouseUp = useCallback(
     (event: Event) => {
       if (!clickStartRef.current) return;
@@ -290,6 +289,9 @@ export function TableNode({
     },
     [table.id, onSelect],
   );
+
+  // Drag: follow the mouse and report the new position to the diagram so the
+  // canvas updates when a table is moved.
 
   React.useEffect(() => {
     if (!isDragging || !dragStartRef.current) return;

@@ -16,8 +16,8 @@ import {
  * only reads `name`/`type` and passes the file to FileReader, so a Blob
  * with a name behaves identically to a real File.
  */
-function createFile(content: string, name: string): File {
-  const blob = new Blob([content], { type: 'application/json' });
+function createFile(content: string, name: string, type = 'application/json'): File {
+  const blob = new Blob([content], { type });
   Object.defineProperty(blob, 'name', { value: name, configurable: true });
   // Stash the text content so the FileReader mock can read it synchronously.
   Object.defineProperty(blob, '_content', { value: content, configurable: true });
@@ -165,5 +165,62 @@ describe('App - JSON import', () => {
 
     expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
     expect(screen.getByText(/missing version or diagram root/i)).toBeInTheDocument();
+  });
+
+  /* ---- FR-20: drag-and-drop JSON import ---- */
+
+  it('imports a diagram when a JSON file is dropped on the canvas', () => {
+    const diagram = createEmptyDiagram('Imported Diagram');
+    diagram.tables.push({
+      id: 'table-users',
+      name: 'users',
+      x: 100,
+      y: 100,
+      width: 240,
+      height: 200,
+      columns: [
+        { id: 'col-1', name: 'id', dataType: 'serial', nullable: false, primaryKey: true },
+      ],
+      indexes: [],
+    });
+
+    const exportPayload = serializeDiagram(diagram);
+    const jsonString = JSON.stringify(exportPayload);
+
+    render(<App />);
+
+    // The canvas starts empty.
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+
+    const canvas = document.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+
+    const file = createFile(jsonString, 'diagram.json');
+
+    fireEvent.drop(canvas!, {
+      dataTransfer: { files: [file] },
+    });
+
+    // The imported diagram replaced the empty canvas: table nodes are rendered.
+    expect(screen.queryByText(/Empty diagram canvas/i)).not.toBeInTheDocument();
+    expect(screen.getByText('users')).toBeInTheDocument();
+    expect(screen.getByText(/id: serial/)).toBeInTheDocument();
+  });
+
+  it('shows an error when a non-JSON file is dropped on the canvas', () => {
+    render(<App />);
+
+    const canvas = document.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+
+    const file = createFile('not json', 'diagram.txt', 'text/plain');
+
+    fireEvent.drop(canvas!, {
+      dataTransfer: { files: [file] },
+    });
+
+    // Nothing was imported: the canvas stays empty and the error alert shows.
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+    expect(screen.getByText(/please drop a json file/i)).toBeInTheDocument();
   });
 });
