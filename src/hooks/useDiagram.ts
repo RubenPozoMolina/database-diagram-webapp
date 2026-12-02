@@ -87,22 +87,11 @@ interface UseDiagramReturn {
 const MAX_HISTORY_DEPTH = 50;
 
 export function useDiagram(initialName?: string): UseDiagramReturn {
-  const [diagram, setDiagramState] = useState<Diagram>(() => {
-    // FR-51: Restore the most recent diagram from localStorage on mount.
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) {
-      try {
-        restoredFromLocalStorageRef.current = true;
-        return deserializeJson(JSON.parse(saved));
-      } catch {
-        // Corrupted or invalid saved data; start with an empty diagram.
-      }
-    }
-    return createEmptyDiagram(initialName);
-  });
+  const [diagram, setDiagramState] = useState<Diagram>(() =>
+    createEmptyDiagram(initialName),
+  );
   const [isDirty, setDirty] = useState(false);
   const [restoredFromLocalStorage, setRestoredFromLocalStorage] = useState(false);
-  const restoredFromLocalStorageRef = useRef(false);
   const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(
     new Set(),
   );
@@ -126,10 +115,19 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     selectedTableIdsRef.current = selectedTableIds;
   }, [diagram, selectedTableIds]);
 
-  // FR-51: Sync the restored-from-localStorage flag to state after mount so
-  // components can show a "diagram restored" notice.
+  // FR-51: Restore the most recent diagram from localStorage on mount so the
+  // user's work survives a page reload.
   useEffect(() => {
-    setRestoredFromLocalStorage(restoredFromLocalStorageRef.current);
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        const restored = deserializeJson(JSON.parse(saved));
+        setDiagramState(restored);
+        setRestoredFromLocalStorage(true);
+      } catch {
+        // Corrupted or invalid saved data; start with an empty diagram.
+      }
+    }
   }, []);
 
   // FR-51: Persist the diagram to localStorage whenever it changes so it can
@@ -171,7 +169,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       // Ignore.
     }
     setRestoredFromLocalStorage(false);
-    restoredFromLocalStorageRef.current = false;
   }, []);
 
   const loadDiagram = useCallback((next: Diagram) => {
