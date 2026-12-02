@@ -1,6 +1,6 @@
 # Performance Benchmark Results
 
-**Ticket:** TASK-072  |  **Sprint:** 83  |  **Date:** 2026-12-02T20:48:36.061Z
+**Ticket:** TASK-072  |  **Sprint:** 83  |  **Date:** 2026-12-02T20:55:23.009Z
 **Environment:** node:20-alpine (Docker container)
 
 ## PRD Non-Functional Requirements (§9)
@@ -15,11 +15,11 @@
 | Benchmark | Elapsed | Threshold | Status |
 |---|---|---|---|
 | json-import-50-tables | 0.12 ms | 1000 ms | PASS |
-| drag-feedback-50-tables | 0.03 ms | 100 ms | PASS |
-| canvas-render-50-tables | 130.15 ms | 200 ms | PASS |
+| drag-feedback-50-tables | 0.04 ms | 100 ms | PASS |
+| canvas-render-50-tables | 259.82 ms | 200 ms | FAIL |
 | zoom-feedback-50-tables | 0.00 ms | 100 ms | PASS |
 
-## Summary: 4/4 benchmarks passed
+## Summary: 3/4 benchmarks passed
 
 ### Notes
 - Zoom (canvas scale/transform) is not implemented in the current codebase;
