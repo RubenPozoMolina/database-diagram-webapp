@@ -23,6 +23,9 @@ function ensureRandomUUID(): void {
 }
 
 describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
   it('displays the New Diagram button', () => {
     render(<App />);
     expect(
@@ -93,6 +96,10 @@ describe('App', () => {
 });
 
 describe('App - undo/redo (FR-15)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   function ensureRandomUUID(): void {
     const globalCrypto = globalThis as {
       crypto?: { randomUUID?: () => string };
@@ -269,6 +276,10 @@ describe('App - undo/redo (FR-15)', () => {
 });
 
 describe('App - unsaved changes guard (TASK-074)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   function ensureRandomUUID(): void {
     const globalCrypto = globalThis as {
       crypto?: { randomUUID?: () => string };
@@ -522,6 +533,7 @@ describe('App - apply-schema flow', () => {
 
   beforeEach(() => {
     ensureRandomUUID();
+    localStorage.clear();
 
     submitConnectionMock = vi.fn().mockResolvedValue({
       success: true,
