@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-02T21:57:29.001Z",
+  "timestamp": "2026-12-02T21:58:31.116Z",
   "ticket": "TASK-072",
   "sprint": 83,
   "prdRequirements": {
@@ -10,19 +10,19 @@
   "results": [
     {
       "name": "json-import-50-tables",
-      "elapsedMs": 0.10851200000001882,
+      "elapsedMs": 0.25318400000003294,
       "thresholdMs": 1000,
       "passed": true
     },
     {
       "name": "drag-feedback-50-tables",
-      "elapsedMs": 0.03239399999984016,
+      "elapsedMs": 0.060116999999991094,
       "thresholdMs": 100,
       "passed": true
     },
     {
       "name": "canvas-render-50-tables",
-      "elapsedMs": 218.73243200000002,
+      "elapsedMs": 308.6849679999999,
       "thresholdMs": 200,
       "passed": false
     },

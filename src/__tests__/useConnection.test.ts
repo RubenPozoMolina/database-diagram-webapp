@@ -17,6 +17,7 @@ import {
   resetFetchForTesting,
 } from '../connection/connectionApi';
 import type { ConnectionConfig } from '../types';
+import { CONNECTION_PROFILES_STORAGE_KEY } from '../types';
 
 const config: ConnectionConfig = {
   host: 'db.example.com',
@@ -415,6 +416,156 @@ describe('useConnection', () => {
       expect(result.current.isConnected).toBe(false);
       expect(result.current.config).toBeNull();
       expect(result.current.status).toBe('disconnected');
+    });
+  });
+
+  describe('connection profile management (FR-42)', () => {
+    const profileConfig: ConnectionConfig = {
+      host: 'db.example.com',
+      port: 5433,
+      database: 'mydb',
+      user: 'app_user',
+      password: 's3cret',
+      schema: 'public',
+    };
+
+    beforeEach(() => {
+      // Clear localStorage before each test
+      localStorage.clear();
+    });
+
+    it('starts with no profiles', () => {
+      const { result } = renderHook(() => useConnection());
+      expect(result.current.profiles).toEqual([]);
+    });
+
+    it('saves a profile without the password', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'production-db');
+      });
+
+      expect(result.current.profiles).toHaveLength(1);
+      const profile = result.current.profiles[0];
+      expect(profile.name).toBe('production-db');
+      expect(profile.host).toBe('db.example.com');
+      expect(profile.port).toBe(5433);
+      expect(profile.database).toBe('mydb');
+      expect(profile.user).toBe('app_user');
+      expect(profile.schema).toBe('public');
+      // Password must NOT be stored in the profile
+      expect('password' in profile).toBe(false);
+      expect((profile as Record<string, unknown>).password).toBeUndefined();
+    });
+
+    it('persists profiles to localStorage', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'production-db');
+      });
+
+      expect(localStorage.getItem(CONNECTION_PROFILES_STORAGE_KEY)).not.toBeNull();
+      const stored = JSON.parse(localStorage.getItem(CONNECTION_PROFILES_STORAGE_KEY)!);
+      expect(stored).toHaveLength(1);
+      expect(stored[0].name).toBe('production-db');
+      expect(stored[0].password).toBeUndefined();
+    });
+
+    it('loads persisted profiles from localStorage on init', () => {
+      const { result: first } = renderHook(() => useConnection());
+      act(() => {
+        first.current.saveProfile(profileConfig, 'production-db');
+      });
+
+      // New hook instance should read from localStorage
+      const { result: second } = renderHook(() => useConnection());
+      expect(second.current.profiles).toHaveLength(1);
+      expect(second.current.profiles[0].name).toBe('production-db');
+    });
+
+    it('updates an existing profile when saving with the same name', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'production-db');
+      });
+      const firstId = result.current.profiles[0].id;
+      const firstCreatedAt = result.current.profiles[0].createdAt;
+
+      const updatedConfig: ConnectionConfig = { ...profileConfig, host: 'newhost.example.com' };
+      act(() => {
+        result.current.saveProfile(updatedConfig, 'production-db');
+      });
+
+      expect(result.current.profiles).toHaveLength(1);
+      expect(result.current.profiles[0].id).toBe(firstId);
+      expect(result.current.profiles[0].host).toBe('newhost.example.com');
+      // createdAt is preserved when updating an existing profile
+      expect(result.current.profiles[0].createdAt).toBe(firstCreatedAt);
+    });
+
+    it('deletes a profile by id', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'profile-one');
+      });
+      act(() => {
+        result.current.saveProfile({ ...profileConfig, host: 'other.example.com' }, 'profile-two');
+      });
+      expect(result.current.profiles).toHaveLength(2);
+
+      const idToDelete = result.current.profiles[0].id;
+      act(() => {
+        result.current.deleteProfile(idToDelete);
+      });
+
+      expect(result.current.profiles).toHaveLength(1);
+      expect(result.current.profiles[0].name).toBe('profile-two');
+      expect(
+        JSON.parse(localStorage.getItem(CONNECTION_PROFILES_STORAGE_KEY)!),
+      ).toHaveLength(1);
+    });
+
+    it('applyProfile returns config without password', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'production-db');
+      });
+
+      const profileId = result.current.profiles[0].id;
+      const applied = result.current.applyProfile(profileId);
+
+      expect(applied).not.toBeNull();
+      expect(applied!.host).toBe('db.example.com');
+      expect(applied!.port).toBe(5433);
+      expect(applied!.database).toBe('mydb');
+      expect(applied!.user).toBe('app_user');
+      expect(applied!.schema).toBe('public');
+      // Password must be empty (never restored from profile)
+      expect(applied!.password).toBe('');
+    });
+
+    it('applyProfile returns null for unknown id', () => {
+      const { result } = renderHook(() => useConnection());
+      expect(result.current.applyProfile('nonexistent-id')).toBeNull();
+    });
+
+    it('never stores passwords in localStorage', () => {
+      const { result } = renderHook(() => useConnection());
+
+      act(() => {
+        result.current.saveProfile(profileConfig, 'production-db');
+      });
+
+      const stored = JSON.parse(localStorage.getItem(CONNECTION_PROFILES_STORAGE_KEY)!);
+      for (const profile of stored) {
+        expect(profile.password).toBeUndefined();
+        expect(profile).not.toHaveProperty('password');
+      }
     });
   });
 
