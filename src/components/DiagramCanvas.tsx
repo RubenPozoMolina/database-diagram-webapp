@@ -32,6 +32,9 @@ interface DiagramCanvasProps {
     updates: Partial<Omit<UniqueConstraint, 'id'>>,
   ) => void;
   columnPositions?: Map<string, Map<string, { x: number; y: number }>>;
+  selectedTableIds: Set<string>;
+  onTableSelect: (tableId: string) => void;
+  onCanvasClick: () => void;
   style?: React.CSSProperties;
   /** Callback invoked when a file is dropped onto the canvas. */
   onDrop?: (file: File) => void;
