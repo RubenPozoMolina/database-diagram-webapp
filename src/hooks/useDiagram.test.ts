@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useDiagram } from './useDiagram';
+import { useDiagram, LOCAL_STORAGE_KEY } from './useDiagram';
 import type { Diagram } from '../types/diagram';
+import { serializeDiagram } from '../serialization/diagramSerializer';
 
 function ensureRandomUUID(): void {
   const globalCrypto = globalThis as {
@@ -1347,5 +1348,202 @@ describe('useDiagram - undo/redo (FR-15)', () => {
     expect(result.current.canUndo).toBe(false);
     expect(result.current.canRedo).toBe(false);
     expect(result.current.diagram.name).toBe('Fresh');
+  });
+
+  /* ---- FR-51: localStorage restore ---- */
+
+  function saveDiagramToLocalStorage(diagram: Diagram): void {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serializeDiagram(diagram)));
+  }
+
+  describe('localStorage restore (FR-51)', () => {
+    beforeEach(() => {
+      ensureRandomUUID();
+      localStorage.clear();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+      delete (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+    });
+
+    it('starts with restoredFromLocalStorage false when localStorage is empty', () => {
+      const { result } = renderHook(() => useDiagram());
+      expect(result.current.restoredFromLocalStorage).toBe(false);
+      expect(result.current.diagram.tables).toHaveLength(0);
+    });
+
+    it('restores the most recent diagram from localStorage on mount', () => {
+      const savedDiagram: Diagram = {
+        id: 'saved-diagram-id',
+        name: 'Saved Diagram',
+        tables: [
+          {
+            id: 'saved-table-id',
+            name: 'users',
+            x: 100,
+            y: 100,
+            width: 240,
+            height: 120,
+            columns: [],
+            indexes: [],
+          },
+        ],
+        relationships: [],
+        uniqueConstraints: [],
+      };
+      saveDiagramToLocalStorage(savedDiagram);
+
+      const { result } = renderHook(() => useDiagram());
+
+      expect(result.current.restoredFromLocalStorage).toBe(true);
+      expect(result.current.diagram.name).toBe('Saved Diagram');
+      expect(result.current.diagram.tables).toHaveLength(1);
+      expect(result.current.diagram.tables[0]?.name).toBe('users');
+      expect(result.current.diagram.tables[0]?.x).toBe(100);
+      expect(result.current.diagram.tables[0]?.y).toBe(100);
+    });
+
+    it('persists the diagram to localStorage when it changes', () => {
+      const { result } = renderHook(() => useDiagram());
+
+      act(() => {
+        result.current.addTable({
+          name: 'users',
+          x: 100,
+          y: 100,
+          width: 240,
+          height: 120,
+          columns: [],
+          indexes: [],
+        });
+      });
+
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+      expect(saved).toBeTruthy();
+      const parsed = JSON.parse(saved!);
+      expect(parsed.diagram.name).toBe('New Diagram');
+      expect(parsed.diagram.tables).toHaveLength(1);
+      expect(parsed.diagram.tables[0]?.name).toBe('users');
+    });
+
+    it('ignores invalid localStorage data and starts with an empty diagram', () => {
+      localStorage.setItem(LOCAL_STORAGE_KEY, 'not-valid-json');
+
+      const { result } = renderHook(() => useDiagram());
+
+      expect(result.current.restoredFromLocalStorage).toBe(false);
+      expect(result.current.diagram.tables).toHaveLength(0);
+    });
+
+    it('ignores valid JSON with an unsupported schema version', () => {
+      localStorage.setItem(
+        LOCAL_STORAGE_KEY,
+        JSON.stringify({ version: '9.9.9', diagram: {} }),
+      );
+
+      const { result } = renderHook(() => useDiagram());
+
+      expect(result.current.restoredFromLocalStorage).toBe(false);
+      expect(result.current.diagram.tables).toHaveLength(0);
+    });
+
+    it('createNewDiagram clears localStorage and resets restored flag', () => {
+      const savedDiagram: Diagram = {
+        id: 'saved-diagram-id',
+        name: 'Saved Diagram',
+        tables: [],
+        relationships: [],
+        uniqueConstraints: [],
+      };
+      saveDiagramToLocalStorage(savedDiagram);
+
+      const { result } = renderHook(() => useDiagram());
+      expect(result.current.restoredFromLocalStorage).toBe(true);
+
+      act(() => {
+        result.current.createNewDiagram('Fresh');
+      });
+
+      expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBeNull();
+      expect(result.current.restoredFromLocalStorage).toBe(false);
+      expect(result.current.diagram.name).toBe('Fresh');
+    });
+
+    it('restores tables with columns and relationships from localStorage', () => {
+      const savedDiagram: Diagram = {
+        id: 'saved-diagram-id',
+        name: 'Complex Diagram',
+        tables: [
+          {
+            id: 'table-1',
+            name: 'users',
+            x: 100,
+            y: 100,
+            width: 240,
+            height: 200,
+            columns: [
+              {
+                id: 'col-1',
+                name: 'id',
+                dataType: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+              },
+              {
+                id: 'col-2',
+                name: 'email',
+                dataType: 'varchar',
+                length: 255,
+                nullable: false,
+                primaryKey: false,
+              },
+            ],
+            indexes: [],
+          },
+          {
+            id: 'table-2',
+            name: 'orders',
+            x: 400,
+            y: 100,
+            width: 240,
+            height: 200,
+            columns: [
+              {
+                id: 'col-3',
+                name: 'id',
+                dataType: 'serial',
+                length: null,
+                nullable: false,
+                primaryKey: true,
+              },
+            ],
+            indexes: [],
+          },
+        ],
+        relationships: [
+          {
+            id: 'rel-1',
+            sourceTableId: 'table-2',
+            sourceColumnId: 'col-3',
+            targetTableId: 'table-1',
+            targetColumnId: 'col-1',
+          },
+        ],
+        uniqueConstraints: [],
+      };
+      saveDiagramToLocalStorage(savedDiagram);
+
+      const { result } = renderHook(() => useDiagram());
+
+      expect(result.current.restoredFromLocalStorage).toBe(true);
+      expect(result.current.diagram.name).toBe('Complex Diagram');
+      expect(result.current.diagram.tables).toHaveLength(2);
+      expect(result.current.diagram.tables[0]?.columns).toHaveLength(2);
+      expect(result.current.diagram.relationships).toHaveLength(1);
+      expect(result.current.diagram.relationships[0]?.sourceTableId).toBe('table-2');
+      expect(result.current.diagram.relationships[0]?.targetTableId).toBe('table-1');
+    });
   });
 });
