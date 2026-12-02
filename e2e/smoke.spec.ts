@@ -190,6 +190,9 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
 
     const canvas = page.locator('.diagram-canvas-wrapper');
     await expect(canvas).toBeVisible();
+    // Give React's useEffect (which attaches the test-import-diagram
+    // listener) time to run after the canvas mounts before dispatching.
+    await page.waitForTimeout(200);
 
     // Programmatic DragEvent dataTransfer does not reach React's synthetic
     // onDrop handler in headless browsers, so we trigger the import through
