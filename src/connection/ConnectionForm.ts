@@ -62,6 +62,7 @@ interface FormElements {
   profileNameInput: HTMLInputElement;
   saveProfileButton: HTMLButtonElement;
   deleteProfileButton: HTMLButtonElement;
+  applyProfileButton: HTMLButtonElement;
 }
 
 /**
@@ -274,6 +275,7 @@ export class ConnectionForm {
       profileNameInput,
       saveProfileButton,
       deleteProfileButton,
+      applyProfileButton,
     };
   }
 
