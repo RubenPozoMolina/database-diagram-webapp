@@ -223,4 +223,39 @@ describe('App - JSON import', () => {
     expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
     expect(screen.getByText(/please drop a json file/i)).toBeInTheDocument();
   });
+
+  /* ---- FR-28: file size limit on drag-and-drop ---- */
+
+  it('rejects a dropped file above the configurable size limit', () => {
+    render(<App />);
+
+    const canvas = document.querySelector('.diagram-canvas-wrapper');
+    expect(canvas).not.toBeNull();
+
+    // Build a small JSON payload but override the Blob size to simulate a large file.
+    const payload = {
+      version: DIAGRAM_JSON_VERSION,
+      diagram: {
+        id: 'table-1',
+        name: 'Large File',
+        tables: [],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    };
+    const file = createFile(JSON.stringify(payload), 'large.json', 'application/json');
+    Object.defineProperty(file, 'size', { value: 11 * 1024 * 1024, configurable: true }); // 11 MB
+
+    fireEvent.drop(canvas!, {
+      dataTransfer: { files: [file] },
+    });
+
+    // Nothing was imported: the canvas stays empty and the error alert shows.
+    expect(screen.getByText(/Empty diagram canvas/i)).toBeInTheDocument();
+    expect(screen.getByText(/file is too large/i)).toBeInTheDocument();
+    expect(screen.getByText(/10 MB/i)).toBeInTheDocument();
+  });
 });
