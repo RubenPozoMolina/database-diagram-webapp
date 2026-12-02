@@ -70,3 +70,28 @@ export interface ConnectionResult {
   message?: string;
   error?: string;
 }
+
+/**
+ * A saved connection profile, without the password (FR-42).
+ *
+ * Profiles store only non-sensitive connection parameters (host, port,
+ * database, user, schema). The password is intentionally excluded and must
+ * be re-entered by the user each session (FR-43, FR-44).
+ */
+export interface ConnectionProfile {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  schema: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Key under which connection profiles are stored in localStorage.
+ * Only profile data (no credentials) is persisted.
+ */
+export const CONNECTION_PROFILES_STORAGE_KEY = 'db-diagram-connection-profiles';

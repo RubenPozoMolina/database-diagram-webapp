@@ -57,6 +57,10 @@ export function App() {
     connect,
     disconnect,
     clearMessage,
+    profiles,
+    saveProfile,
+    deleteProfile,
+    applyProfile,
   } = useConnection();
 
   const connectionFormRef = useRef<HTMLDivElement | null>(null);
@@ -113,14 +117,30 @@ export function App() {
     const container = connectionFormRef.current;
     if (!container) return;
 
-    const form = new ConnectionForm({ container, submitConnection: handleConnect });
+    const form = new ConnectionForm({
+      container,
+      submitConnection: handleConnect,
+      profiles,
+      onSaveProfile: (connectionConfig, name) => {
+        saveProfile(connectionConfig, name);
+      },
+      onLoadProfile: (id) => {
+        const profileConfig = applyProfile(id);
+        if (profileConfig && connectionFormRefInstance.current) {
+          connectionFormRefInstance.current.applyProfileToForm(id);
+        }
+      },
+      onDeleteProfile: (id) => {
+        deleteProfile(id);
+      },
+    });
     connectionFormRefInstance.current = form;
 
     return () => {
       form.destroy();
       connectionFormRefInstance.current = null;
     };
-  }, [handleConnect]);
+  }, [handleConnect, profiles, saveProfile, deleteProfile, applyProfile]);
 
   const handleNewDiagram = () => {
     if (isDirty) {

@@ -4,8 +4,19 @@
  * Renders a form with fields for host, port, database, user and password,
  * handles user input, and submits the connection to the backend on submit.
  *
+ * Also supports saving/loading connection profiles (FR-42): non-sensitive
+ * connection parameters (host, port, database, user, schema) can be saved
+ * as named profiles and reapplied later. The password is never stored.
+ *
  * Usage:
- *   const form = new ConnectionForm({ container: document.getElementById('connection-form') });
+ *   const form = new ConnectionForm({
+ *     container: document.getElementById('connection-form'),
+ *     submitConnection: (config) => connect(config),
+ *     onSaveProfile: (config, name) => saveProfile(config, name),
+ *     onLoadProfile: (id) => applyProfile(id),
+ *     onDeleteProfile: (id) => deleteProfile(id),
+ *     profiles: [],
+ *   });
  *
  * Accessibility:
  *   - Semantic <form>, <label> and <input> elements with for/id associations.
@@ -13,9 +24,10 @@
  *   - Port field uses type="number" with min/max constraints.
  *   - Submit button announces loading/disabled state via aria-busy and disabled.
  *   - Status messages are exposed to assistive technology via role="status".
+ *   - Profile dropdown is keyboard navigable and labelled.
  */
 
-import type { ConnectionConfig, ConnectionResult } from '../types';
+import type { ConnectionConfig, ConnectionProfile, ConnectionResult } from '../types';
 import { submitConnection } from './connectionApi';
 
 export interface ConnectionFormOptions {
@@ -23,6 +35,14 @@ export interface ConnectionFormOptions {
   submitConnection?: (
     config: ConnectionConfig,
   ) => Promise<ConnectionResult>;
+  /** Saved connection profiles (without passwords) */
+  profiles?: ConnectionProfile[];
+  /** Callback when saving a profile: (config, name) => void */
+  onSaveProfile?: (config: ConnectionConfig, name: string) => void;
+  /** Callback when loading a profile: (id) => void */
+  onLoadProfile?: (id: string) => void;
+  /** Callback when deleting a profile: (id) => void */
+  onDeleteProfile?: (id: string) => void;
 }
 
 const DEFAULT_HOST = 'localhost';
@@ -38,6 +58,10 @@ interface FormElements {
   schema: HTMLInputElement;
   submitButton: HTMLButtonElement;
   status: HTMLElement;
+  profileSelect: HTMLSelectElement;
+  profileNameInput: HTMLInputElement;
+  saveProfileButton: HTMLButtonElement;
+  deleteProfileButton: HTMLButtonElement;
 }
 
 /**
@@ -47,6 +71,10 @@ export class ConnectionForm {
   private readonly container: HTMLElement;
   private readonly elements: FormElements;
   private readonly apiSubmit: (config: ConnectionConfig) => Promise<ConnectionResult>;
+  private readonly onSaveProfile?: (config: ConnectionConfig, name: string) => void;
+  private readonly onLoadProfile?: (id: string) => void;
+  private readonly onDeleteProfile?: (id: string) => void;
+  private profiles: ConnectionProfile[];
   private submitting = false;
 
   constructor(options: ConnectionFormOptions = {}) {
@@ -60,9 +88,14 @@ export class ConnectionForm {
       })();
 
     this.apiSubmit = options.submitConnection ?? submitConnection;
+    this.onSaveProfile = options.onSaveProfile;
+    this.onLoadProfile = options.onLoadProfile;
+    this.onDeleteProfile = options.onDeleteProfile;
+    this.profiles = options.profiles ?? [];
     this.elements = this.render();
     this.bindEvents();
     this.setDefaults();
+    this.renderProfileSelect();
   }
 
   /**
@@ -75,6 +108,38 @@ export class ConnectionForm {
     const form = document.createElement('form');
     form.className = 'connection-form';
     form.noValidate = true;
+
+    // ---- Profile selector (FR-42) ----
+    const profileGroup = document.createElement('div');
+    profileGroup.className = 'connection-profile-group';
+
+    const profileLabel = document.createElement('label');
+    profileLabel.htmlFor = 'conn-profile';
+    profileLabel.textContent = 'Saved profile';
+    const profileSelect = document.createElement('select');
+    profileSelect.id = 'conn-profile';
+    profileSelect.name = 'profile';
+    profileSelect.setAttribute('aria-label', 'Saved connection profile');
+
+    const applyProfileButton = document.createElement('button');
+    applyProfileButton.type = 'button';
+    applyProfileButton.id = 'conn-apply-profile';
+    applyProfileButton.textContent = 'Apply';
+    applyProfileButton.setAttribute('aria-label', 'Apply selected profile to form');
+    applyProfileButton.disabled = true;
+
+    const deleteProfileButton = document.createElement('button');
+    deleteProfileButton.type = 'button';
+    deleteProfileButton.id = 'conn-delete-profile';
+    deleteProfileButton.textContent = 'Delete';
+    deleteProfileButton.setAttribute('aria-label', 'Delete selected profile');
+    deleteProfileButton.disabled = true;
+
+    profileGroup.appendChild(profileLabel);
+    profileGroup.appendChild(profileSelect);
+    profileGroup.appendChild(applyProfileButton);
+    profileGroup.appendChild(deleteProfileButton);
+    form.appendChild(profileGroup);
 
     const hostLabel = document.createElement('label');
     hostLabel.htmlFor = 'conn-host';
@@ -146,6 +211,31 @@ export class ConnectionForm {
     submitButton.type = 'submit';
     submitButton.textContent = 'Connect';
 
+    // ---- Save profile controls (FR-42) ----
+    const saveGroup = document.createElement('div');
+    saveGroup.className = 'connection-save-profile-group';
+
+    const saveNameLabel = document.createElement('label');
+    saveNameLabel.htmlFor = 'conn-profile-name';
+    saveNameLabel.textContent = 'Save profile as';
+    const profileNameInput = document.createElement('input');
+    profileNameInput.id = 'conn-profile-name';
+    profileNameInput.name = 'profileName';
+    profileNameInput.type = 'text';
+    profileNameInput.placeholder = 'e.g. production-db';
+    profileNameInput.required = true;
+
+    const saveProfileButton = document.createElement('button');
+    saveProfileButton.type = 'button';
+    saveProfileButton.id = 'conn-save-profile';
+    saveProfileButton.textContent = 'Save profile';
+    saveProfileButton.setAttribute('aria-label', 'Save current connection as a named profile (password excluded)');
+
+    saveGroup.appendChild(saveNameLabel);
+    saveGroup.appendChild(profileNameInput);
+    saveGroup.appendChild(saveProfileButton);
+    form.appendChild(saveGroup);
+
     const status = document.createElement('div');
     status.id = 'connection-status';
     status.className = 'connection-status';
@@ -180,14 +270,44 @@ export class ConnectionForm {
       schema: schemaInput,
       submitButton,
       status,
+      profileSelect,
+      profileNameInput,
+      saveProfileButton,
+      deleteProfileButton,
     };
   }
 
+  /** Re-renders the profile <select> options from the current profile list. */
+  private renderProfileSelect(): void {
+    const { profileSelect } = this.elements;
+    profileSelect.innerHTML = '';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '– select a profile –';
+    placeholder.disabled = true;
+    placeholder.selected = true;
+    profileSelect.appendChild(placeholder);
+
+    for (const profile of this.profiles) {
+      const option = document.createElement('option');
+      option.value = profile.id;
+      option.textContent = profile.name;
+      profileSelect.appendChild(option);
+    }
+
+    const hasProfiles = this.profiles.length > 0;
+    profileSelect.disabled = !hasProfiles;
+    this.elements.applyProfileButton.disabled = !hasProfiles;
+    this.elements.deleteProfileButton.disabled = !hasProfiles;
+  }
+
   /**
-   * Wires up input and submit event handlers.
+   * Wires up input, submit and profile event handlers.
    */
   private bindEvents(): void {
-    const { form, submitButton } = this.elements;
+    const { form, submitButton, profileSelect, applyProfileButton,
+      deleteProfileButton, saveProfileButton, profileNameInput } = this.elements;
 
     // Clear any status message when the user starts editing again.
     this.elements.form.addEventListener('input', () => {
@@ -201,6 +321,36 @@ export class ConnectionForm {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.handleSubmit();
+    });
+
+    // Enable Apply/Delete only when a profile is selected.
+    profileSelect.addEventListener('change', () => {
+      const hasSelection = profileSelect.value !== '';
+      applyProfileButton.disabled = !hasSelection;
+      deleteProfileButton.disabled = !hasSelection;
+    });
+
+    applyProfileButton.addEventListener('click', () => {
+      const id = profileSelect.value;
+      if (!id || !this.onLoadProfile) return;
+      this.onLoadProfile(id);
+    });
+
+    deleteProfileButton.addEventListener('click', () => {
+      const id = profileSelect.value;
+      if (!id || !this.onDeleteProfile) return;
+      if (!window.confirm(`Delete profile "${this.profiles.find((p) => p.id === id)?.name}"?`)) return;
+      this.onDeleteProfile(id);
+    });
+
+    saveProfileButton.addEventListener('click', () => {
+      const name = profileNameInput.value.trim();
+      if (!name) return;
+      const config = this.getValues();
+      if (this.onSaveProfile) {
+        this.onSaveProfile(config, name);
+      }
+      profileNameInput.value = '';
     });
 
     // Expose the submit button for programmatic focus / blur in tests.
@@ -315,11 +465,48 @@ export class ConnectionForm {
   }
 
   /**
-   * Removes the form from the DOM and detaches listeners.
+   * Replaces the profile list and re-renders the profile <select>.
+   * Called by the parent when profiles change (save/delete).
+   */
+  setProfiles(profiles: ConnectionProfile[]): void {
+    this.profiles = profiles;
+    this.renderProfileSelect();
+  }
+
+  /**
+   * Applies a saved profile's non-password fields to the form inputs.
+   * The password field is left blank (must be re-entered by the user).
+   */
+  applyProfileToForm(id: string): void {
+    const profile = this.profiles.find((p) => p.id === id);
+    if (!profile) return;
+
+    this.elements.host.value = profile.host;
+    this.elements.port.value = String(profile.port);
+    this.elements.database.value = profile.database;
+    this.elements.user.value = profile.user;
+    this.elements.schema.value = profile.schema;
+    // Password is intentionally left blank: profiles never store passwords (FR-43/FR-44).
+    this.elements.password.value = '';
+
+    // Dispatch input events so any React-controlled consumers see the change.
+    const inputEvent = new Event('input', { bubbles: true });
+    for (const el of [
+      this.elements.host,
+      this.elements.port,
+      this.elements.database,
+      this.elements.user,
+      this.elements.schema,
+    ]) {
+      el.dispatchEvent(inputEvent);
+    }
+  }
+
+  /**
+   * Removes the form from the DOM and detaches all listeners.
+   * Setting innerHTML to '' removes all child elements and their listeners.
    */
   destroy(): void {
-    const { form } = this.elements;
-    form.removeEventListener('submit', this.handleSubmit.bind(this));
     this.container.innerHTML = '';
   }
 }
