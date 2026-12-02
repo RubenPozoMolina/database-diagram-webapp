@@ -327,10 +327,11 @@ export function App() {
   // since programmatic DragEvent dataTransfer does not reach React's
   // synthetic onDrop handler in headless browser environments.
   useEffect(() => {
-    const handleTestImport = (event: CustomEvent) => {
-      if (!event.detail?.diagramJson) return;
+    const handleTestImport = (event: Event) => {
+      const customEvent = event as CustomEvent<{ diagramJson: string }>;
+      if (!customEvent.detail?.diagramJson) return;
       try {
-        const parsed = JSON.parse(event.detail.diagramJson);
+        const parsed = JSON.parse(customEvent.detail.diagramJson);
         const diagram = deserializeJson(parsed);
         setDiagram(diagram);
         setImportErrorState(null);
