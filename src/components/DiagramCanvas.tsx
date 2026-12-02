@@ -32,6 +32,12 @@ interface DiagramCanvasProps {
     updates: Partial<Omit<UniqueConstraint, 'id'>>,
   ) => void;
   columnPositions?: Map<string, Map<string, { x: number; y: number }>>;
+  /** IDs of the currently selected tables (multi-select). */
+  selectedTableIds?: Set<string>;
+  /** Called when a table is clicked for selection. */
+  onTableSelect?: (tableId: string) => void;
+  /** Called when the canvas background is clicked to clear selection. */
+  onCanvasClick?: () => void;
   style?: React.CSSProperties;
 }
 
@@ -49,6 +55,9 @@ export function DiagramCanvas({
   onRemoveUniqueConstraint,
   onUpdateUniqueConstraint,
   columnPositions,
+  selectedTableIds,
+  onTableSelect,
+  onCanvasClick,
   style,
 }: DiagramCanvasProps) {
   const tableById = React.useMemo(() => {
@@ -60,7 +69,11 @@ export function DiagramCanvas({
   }, [diagram.tables]);
 
   return (
-    <div className="diagram-canvas-wrapper" style={style}>
+    <div
+      className="diagram-canvas-wrapper"
+      style={style}
+      onClick={onCanvasClick}
+    >
       <h2 className="diagram-title">{diagram.name}</h2>
       <svg
         className="diagram-svg"
@@ -115,23 +128,31 @@ export function DiagramCanvas({
           );
         })}
       </svg>
-      {diagram.tables.map((table) => (
-        <TableNode
-          key={table.id}
-          table={table}
-          uniqueConstraints={findUniqueConstraintsByTable(diagram, table.id)}
-          onUpdatePosition={onTablePositionUpdate}
-          onColumnPositionUpdate={onColumnPositionUpdate}
-          onUpdateTable={onTableUpdate}
-          onDeleteTable={onDeleteTable}
-          onAddColumn={onAddColumn}
-          onRemoveColumn={onRemoveColumn}
-          onUpdateColumn={onUpdateColumn}
-          onAddUniqueConstraint={onAddUniqueConstraint}
-          onRemoveUniqueConstraint={onRemoveUniqueConstraint}
-          onUpdateUniqueConstraint={onUpdateUniqueConstraint}
-        />
-      ))}
+      {diagram.tables.map((table) => {
+        const dependentRelationshipCount = diagram.relationships.filter(
+          (r) => r.sourceTableId === table.id || r.targetTableId === table.id,
+        ).length;
+        return (
+          <TableNode
+            key={table.id}
+            table={table}
+            uniqueConstraints={findUniqueConstraintsByTable(diagram, table.id)}
+            onUpdatePosition={onTablePositionUpdate}
+            onColumnPositionUpdate={onColumnPositionUpdate}
+            onUpdateTable={onTableUpdate}
+            onDeleteTable={onDeleteTable}
+            onAddColumn={onAddColumn}
+            onRemoveColumn={onRemoveColumn}
+            onUpdateColumn={onUpdateColumn}
+            onAddUniqueConstraint={onAddUniqueConstraint}
+            onRemoveUniqueConstraint={onRemoveUniqueConstraint}
+            onUpdateUniqueConstraint={onUpdateUniqueConstraint}
+            isSelected={selectedTableIds?.has(table.id) ?? false}
+            onSelect={onTableSelect}
+            dependentRelationshipCount={dependentRelationshipCount}
+          />
+        );
+      })}
       {diagram.tables.length === 0 && (
         <div className="empty-canvas-message">
           Empty diagram canvas. Add tables and relationships to start designing.

@@ -412,7 +412,7 @@ describe('TableNode', () => {
     });
   });
 
-  it('removes a column from the table', () => {
+  it('shows confirmation when Remove column is clicked; onRemoveColumn not called yet', () => {
     const onRemoveColumn = vi.fn();
     render(
       <TableNode
@@ -437,10 +437,17 @@ describe('TableNode', () => {
     );
     fireEvent.doubleClick(screen.getByText(/id: integer/));
     fireEvent.click(screen.getByRole('button', { name: /Remove column id/i }));
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+    // onRemoveColumn must NOT be called until confirmed.
+    expect(onRemoveColumn).not.toHaveBeenCalled();
+
+    // Confirm deletion.
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onRemoveColumn).toHaveBeenCalledWith('t1', 'c1');
   });
 
-  it('calls onDeleteTable with the table id when the Delete button is clicked', () => {
+  it('shows confirmation dialog when Delete is clicked; onDeleteTable not called yet', () => {
     const onDeleteTable = vi.fn();
     render(
       <TableNode
@@ -459,7 +466,41 @@ describe('TableNode', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Delete table users/i }),
     );
+    // Confirmation dialog should appear.
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+    // onDeleteTable must NOT be called until confirmed.
+    expect(onDeleteTable).not.toHaveBeenCalled();
+
+    // Confirm deletion.
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
     expect(onDeleteTable).toHaveBeenCalledWith('t1');
+  });
+
+  it('cancels table deletion when Cancel is clicked in the confirmation dialog', () => {
+    const onDeleteTable = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+      onDeleteTable={onDeleteTable}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+      onAddUniqueConstraint={vi.fn()}
+      onRemoveUniqueConstraint={vi.fn()}
+      onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Delete table users/i }),
+    );
+    expect(screen.getByRole('dialog', { name: /Confirm deletion/i })).toBeInTheDocument();
+
+    // Cancel should dismiss the dialog without deleting.
+    fireEvent.click(screen.getByRole('button', { name: /Cancel and keep editing/i }));
+    expect(screen.queryByRole('dialog', { name: /Confirm deletion/i })).not.toBeInTheDocument();
+    expect(onDeleteTable).not.toHaveBeenCalled();
   });
 
   /* ---- STORY-007: index tests ---- */
@@ -1294,6 +1335,7 @@ describe('TableNode', () => {
 
   /* ---- FR-17: collapse / expand table to show only name and keys ---- */
 
+
   it('renders the collapse toggle and starts expanded by default', () => {
     renderTableNode();
     expect(
@@ -1371,5 +1413,202 @@ describe('TableNode', () => {
     expect(screen.queryByText('Unique constraints')).toBeNull();
     expect(screen.queryByText('UQ')).toBeNull();
     expect(screen.queryByRole('button', { name: /Add a new column to this table/i })).toBeNull();
+  });
+
+  it('renders a collapse/expand toggle button in the table header', () => {
+    const table = makeTable({
+      columns: [
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+      ],
+    });
+    renderTableNode(table);
+    expect(
+      screen.getByRole('button', { name: /collapse table users/i }),
+    ).toBeInTheDocument();
+    // Default is expanded: full column list is visible
+    expect(screen.getByText(/id: integer/)).toBeInTheDocument();
+    expect(screen.getByText(/email: varchar/)).toBeInTheDocument();
+  });
+
+  it('collapses the table to show only its name and keys', () => {
+    const table = makeTable({
+      columns: [
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+      ],
+    });
+    renderTableNode(table);
+    fireEvent.click(screen.getByRole('button', { name: /collapse table users/i }));
+    expect(screen.queryByText(/id: integer/)).toBeNull();
+    expect(screen.queryByText(/email: varchar/)).toBeNull();
+    expect(screen.getByText('users')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /expand table users/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/🔑 PK id/)).toBeInTheDocument();
+  });
+
+  it('expands a collapsed table to show the full column list again', () => {
+    const table = makeTable({
+      columns: [
+        makeColumn({ id: 'c1', name: 'id', dataType: 'integer', primaryKey: true }),
+        makeColumn({ id: 'c2', name: 'email', dataType: 'varchar', primaryKey: false }),
+      ],
+    });
+    renderTableNode(table);
+    fireEvent.click(screen.getByRole('button', { name: /collapse table users/i }));
+    fireEvent.click(screen.getByRole('button', { name: /expand table users/i }));
+    expect(screen.getByText(/id: integer/)).toBeInTheDocument();
+    expect(screen.getByText(/email: varchar/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /expand table users/i }),
+    ).toBeNull();
+  });
+
+  it('shows "No primary key" when a collapsed table has no keys', () => {
+    const table = makeTable({
+      columns: [makeColumn({ id: 'c1', name: 'email', primaryKey: false })],
+    });
+    renderTableNode(table);
+    fireEvent.click(screen.getByRole('button', { name: /collapse table users/i }));
+    expect(screen.getByText('No primary key')).toBeInTheDocument();
+    expect(screen.queryByText(/email: varchar/)).toBeNull();
+    expect(screen.queryByText(/🔑 PK/)).toBeNull();
+  });
+
+  it('hides indexes and unique constraints sections when collapsed', () => {
+    const table = makeTable({
+      columns: [makeColumn({ id: 'c1', name: 'id', primaryKey: true })],
+      indexes: [{ id: 'i1', tableId: 't1', name: 'idx_id', columnIds: ['c1'] }],
+    });
+    const uniqueConstraints: UniqueConstraint[] = [
+      { id: 'uc1', tableId: 't1', columnIds: ['c1'], name: 'users_email_key' },
+    ];
+    renderTableNode(table, uniqueConstraints);
+    fireEvent.click(screen.getByRole('button', { name: /collapse table users/i }));
+    expect(screen.queryByText('Indexes')).toBeNull();
+    expect(screen.queryByText('Unique constraints')).toBeNull();
+    expect(screen.queryByText('UQ')).toBeNull();
+    expect(screen.getByText(/🔑 PK id/)).toBeInTheDocument();
+  });
+
+  /* ---- FR-16: table selection ---- */
+
+  it('renders with a selected border when isSelected is true', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        isSelected
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    expect(tableEl).toHaveStyle({ border: '3px solid #0066cc' });
+    expect(tableEl).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders without a selected border when isSelected is false', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    expect(tableEl).not.toHaveStyle({ border: '3px solid #0066cc' });
+    expect(tableEl).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('calls onSelect when the table is clicked (pure click, no drag)', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    fireEvent.mouseDown(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.mouseUp(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    expect(onSelect).toHaveBeenCalledWith('t1');
+  });
+
+  it('does not call onSelect when clicking on an interactive input', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.doubleClick(screen.getByText('users'));
+    const input = screen.getByRole('textbox');
+    fireEvent.mouseDown(input, { clientX: 50, clientY: 50, button: 0 });
+    fireEvent.mouseUp(input, { clientX: 50, clientY: 50, button: 0 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not call onSelect when the pointer moves between press and release (drag)', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableNode
+        table={makeTable()}
+        onUpdatePosition={vi.fn()}
+        onUpdateTable={vi.fn()}
+        onDeleteTable={vi.fn()}
+        onAddColumn={vi.fn()}
+        onRemoveColumn={vi.fn()}
+        onAddUniqueConstraint={vi.fn()}
+        onRemoveUniqueConstraint={vi.fn()}
+        onUpdateUniqueConstraint={vi.fn()}
+        onUpdateColumn={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    const tableEl = screen.getByRole('region', { name: 'Table users' });
+    fireEvent.mouseDown(tableEl, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.mouseMove(window, { clientX: 160, clientY: 210 });
+    fireEvent.mouseUp(window, { clientX: 160, clientY: 210, button: 0 });
+    expect(onSelect).not.toHaveBeenCalled();
+
   });
 });
