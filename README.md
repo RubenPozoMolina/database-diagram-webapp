@@ -216,6 +216,14 @@ docker compose -f docker-compose.test.yml run --rm tests
 docker compose -f docker-compose.test.yml run --rm perf-tests
 ```
 
+The `tests` service now starts a `backend` (Express API on port 3000) and
+`postgres` (PostgreSQL 14+) service alongside the app, all on the shared
+`qa-st001-network`. The backend becomes healthy before the tests start
+(`depends_on: backend: service_healthy`), so E2E schema-import tests can reach
+`POST /api/read-schema` without timing out. No separate backend command is
+needed — `docker compose -f docker-compose.test.yml run --rm tests` brings up
+the full test stack (app, backend, postgres, tests) in one command.
+
 ### Running the application (production)
 
 `docker-compose.yml` starts the full stack — frontend (built static app served by
