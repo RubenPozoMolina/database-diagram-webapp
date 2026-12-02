@@ -150,3 +150,62 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
     expect(movedBox!.y).toBeGreaterThan(box!.y);
   });
 });
+
+test.describe('FR-16: multi-select, align and auto-arrange', () => {
+  async function addTwoTables(page: import('@playwright/test').Page) {
+    await page.getByRole('button', { name: /add a new table/i }).click();
+    await page.getByLabel('Table name').fill('users');
+    await page.getByRole('button', { name: /Create table/i }).click();
+    await page.getByRole('region', { name: 'Table users' }).waitFor();
+
+    await page.getByRole('button', { name: /add a new table/i }).click();
+    await page.getByLabel('Table name').fill('orders');
+    await page.getByRole('button', { name: /Create table/i }).click();
+    await page.getByRole('region', { name: 'Table orders' }).waitFor();
+  }
+
+  test('Select All selects all tables on the canvas', async ({ page }) => {
+    await addTwoTables(page);
+    await page.getByRole('button', { name: /Select all tables on the canvas/i }).click();
+    await expect(page.getByRole('region', { name: 'Table users' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByRole('region', { name: 'Table orders' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  test('Align Left moves selected tables to the same left edge', async ({ page }) => {
+    await addTwoTables(page);
+    await page.getByRole('button', { name: /Select all tables on the canvas/i }).click();
+    await page.getByRole('button', { name: /Align selected tables to the left/i }).click();
+    await page.waitForTimeout(300);
+    const usersBox = await page.getByRole('region', { name: 'Table users' }).boundingBox();
+    const ordersBox = await page.getByRole('region', { name: 'Table orders' }).boundingBox();
+    expect(usersBox).toBeTruthy();
+    expect(ordersBox).toBeTruthy();
+    expect(usersBox!.x).toBe(ordersBox!.x);
+  });
+
+  test('Auto Arrange places selected tables in a left-to-right grid', async ({
+    page,
+  }) => {
+    await addTwoTables(page);
+    await page.getByRole('button', { name: /Select all tables on the canvas/i }).click();
+    await page
+      .getByRole('button', { name: /Auto-arrange selected tables in a grid/i })
+      .click();
+    await page.waitForTimeout(300);
+    const usersBox = await page.getByRole('region', { name: 'Table users' }).boundingBox();
+    const ordersBox = await page.getByRole('region', { name: 'Table orders' }).boundingBox();
+    expect(usersBox).toBeTruthy();
+    expect(ordersBox).toBeTruthy();
+    // 2 tables, 2 cols: users at (100,100), orders at (360,100)
+    expect(usersBox!.x).toBeCloseTo(100, -1);
+    expect(usersBox!.y).toBeCloseTo(100, -1);
+    expect(ordersBox!.x).toBeCloseTo(360, -1);
+    expect(ordersBox!.y).toBeCloseTo(100, -1);
+  });
+});
