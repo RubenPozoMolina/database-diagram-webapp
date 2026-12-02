@@ -47,6 +47,7 @@ export function App() {
     alignTables,
     autoArrangeTables,
     selectedTableIds,
+    restoredFromLocalStorage,
   } = useDiagram();
 
   const {
@@ -71,6 +72,7 @@ export function App() {
   const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<'new-diagram' | 'import' | null>(null);
   const [pendingImportDiagram, setPendingImportDiagram] = useState<Diagram | null>(null);
+  const [isRestoredNoticeDismissed, setIsRestoredNoticeDismissed] = useState(false);
 
   const handleImportError = useCallback((message: string) => {
     setImportErrorState(message);
@@ -597,6 +599,19 @@ export function App() {
               onClick={dismissDdlApplyMessage}
               className="connection-status-dismiss"
               aria-label="Dismiss apply message"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {restoredFromLocalStorage && !isRestoredNoticeDismissed && (
+          <div className="connection-status connection-status--info" role="status" aria-live="polite">
+            Diagram restored from your last session.
+            <button
+              type="button"
+              onClick={() => setIsRestoredNoticeDismissed(true)}
+              className="connection-status-dismiss"
+              aria-label="Dismiss restore notice"
             >
               ×
             </button>

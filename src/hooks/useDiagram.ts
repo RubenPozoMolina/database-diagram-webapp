@@ -11,8 +11,17 @@ import {
   Table,
   UniqueConstraint,
 } from '../types/diagram';
+import { serializeDiagram } from '../serialization/diagramSerializer';
+import { deserializeJson } from '../serialization/diagramDeserializer';
 
 export type Alignment = 'left' | 'right' | 'center' | 'top' | 'bottom' | 'middle';
+
+/**
+ * localStorage key under which the most recent diagram is persisted so it can
+ * be restored on reload (FR-51). Connection credentials are never stored here;
+ * they live in memory only (see useConnection).
+ */
+export const LOCAL_STORAGE_KEY = 'database-diagram-webapp:latest-diagram';
 
 interface UseDiagramReturn {
   diagram: Diagram;
@@ -67,6 +76,8 @@ interface UseDiagramReturn {
   clearSelection: () => void;
   alignTables: (alignment: Alignment) => void;
   autoArrangeTables: () => void;
+  /** True when the current diagram was restored from localStorage on mount (FR-51). */
+  restoredFromLocalStorage: boolean;
 }
 
 /**
@@ -76,10 +87,22 @@ interface UseDiagramReturn {
 const MAX_HISTORY_DEPTH = 50;
 
 export function useDiagram(initialName?: string): UseDiagramReturn {
-  const [diagram, setDiagramState] = useState<Diagram>(() =>
-    createEmptyDiagram(initialName),
-  );
+  const [diagram, setDiagramState] = useState<Diagram>(() => {
+    // FR-51: Restore the most recent diagram from localStorage on mount.
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        restoredFromLocalStorageRef.current = true;
+        return deserializeJson(JSON.parse(saved));
+      } catch {
+        // Corrupted or invalid saved data; start with an empty diagram.
+      }
+    }
+    return createEmptyDiagram(initialName);
+  });
   const [isDirty, setDirty] = useState(false);
+  const [restoredFromLocalStorage, setRestoredFromLocalStorage] = useState(false);
+  const restoredFromLocalStorageRef = useRef(false);
   const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(
     new Set(),
   );
@@ -103,6 +126,25 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     selectedTableIdsRef.current = selectedTableIds;
   }, [diagram, selectedTableIds]);
 
+  // FR-51: Sync the restored-from-localStorage flag to state after mount so
+  // components can show a "diagram restored" notice.
+  useEffect(() => {
+    setRestoredFromLocalStorage(restoredFromLocalStorageRef.current);
+  }, []);
+
+  // FR-51: Persist the diagram to localStorage whenever it changes so it can
+  // be restored on reload. localStorage failures (disabled, quota) are ignored.
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        LOCAL_STORAGE_KEY,
+        JSON.stringify(serializeDiagram(diagram)),
+      );
+    } catch {
+      // Ignore: localStorage may be disabled or quota exceeded.
+    }
+  }, [diagram]);
+
   // History stacks for undo/redo. `past` holds previous diagram states
   // (most recent at the end), `future` holds states that were undone
   // (most recent at the end). Both store deep-cloned Diagram snapshots.
@@ -122,6 +164,14 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     setDirty(false);
     past.current = [];
     future.current = [];
+    // FR-51: Clear the persisted diagram when starting a new diagram.
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {
+      // Ignore.
+    }
+    setRestoredFromLocalStorage(false);
+    restoredFromLocalStorageRef.current = false;
   }, []);
 
   const loadDiagram = useCallback((next: Diagram) => {
@@ -589,5 +639,6 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     clearSelection,
     alignTables,
     autoArrangeTables,
+    restoredFromLocalStorage,
   };
 }
