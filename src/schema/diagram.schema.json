@@ -16,7 +16,7 @@
       "$ref": "#/$defs/Diagram"
     }
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "$defs": {
     "Diagram": {
       "type": "object",
@@ -68,7 +68,7 @@
           "format": "date-time"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "Table": {
       "type": "object",
@@ -113,7 +113,7 @@
           "uniqueItems": true
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "Column": {
       "type": "object",
@@ -163,7 +163,7 @@
           "description": "Optional comment/description for the column."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "Relationship": {
       "type": "object",
@@ -207,7 +207,7 @@
           "default": "no action"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "UniqueConstraint": {
       "type": "object",
@@ -235,7 +235,7 @@
           "description": "Optional name for the unique constraint. Auto-generated if null."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "Index": {
       "type": "object",
@@ -267,7 +267,7 @@
           "description": "Optional name for the index. Auto-generated if null."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     }
   }
 }

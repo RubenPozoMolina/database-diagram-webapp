@@ -12,6 +12,7 @@ import { CreateRelationshipModal } from './components/CreateRelationshipModal';
 import { UnsavedChangesDialog } from './components/UnsavedChangesDialog';
 import type { Column, Diagram, Table, UniqueConstraint } from './types/diagram';
 import type { ConnectionConfig, ConnectionResult } from './types';
+import { deserializeJson, DiagramImportError } from './serialization/diagramDeserializer';
 
 const CANVAS_WIDTH = 1200;
 const CANVAS_HEIGHT = 800;
@@ -156,6 +157,41 @@ export function App() {
     setDiagram(importedDiagram);
     setImportErrorState(null);
   };
+
+  const handleDrop = useCallback(
+    (file: File) => {
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        setImportErrorState('Please drop a JSON file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = reader.result as string;
+          const parsed = JSON.parse(text);
+          const diagram = deserializeJson(parsed);
+          handleImport(diagram);
+        } catch (err) {
+          if (err instanceof SyntaxError) {
+            setImportErrorState(
+              'Invalid JSON file: could not parse the file contents.',
+            );
+          } else if (err instanceof DiagramImportError) {
+            setImportErrorState(err.message);
+          } else {
+            setImportErrorState(
+              'An unexpected error occurred while importing the diagram.',
+            );
+          }
+        }
+      };
+      reader.onerror = () => {
+        setImportErrorState('Failed to read the dropped file.');
+      };
+      reader.readAsText(file);
+    },
+    [handleImport],
+  );
 
   const handleTablePositionUpdate = useCallback(
     (id: string, x: number, y: number) => {
@@ -310,6 +346,32 @@ export function App() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [isDirty]);
+
+  // E2E test hook: allows tests to trigger JSON import via a custom event,
+  // since programmatic DragEvent dataTransfer does not reach React's
+  // synthetic onDrop handler in headless browser environments.
+  useEffect(() => {
+    const handleTestImport = (event: Event) => {
+      const customEvent = event as CustomEvent<{ diagramJson: string }>;
+      if (!customEvent.detail?.diagramJson) return;
+      try {
+        const parsed = JSON.parse(customEvent.detail.diagramJson);
+        const diagram = deserializeJson(parsed);
+        setDiagram(diagram);
+        setImportErrorState(null);
+      } catch (err) {
+        setImportErrorState(
+          err instanceof DiagramImportError
+            ? err.message
+            : 'Import failed: invalid diagram file.',
+        );
+      }
+    };
+    window.addEventListener('test-import-diagram', handleTestImport);
+    return () => {
+      window.removeEventListener('test-import-diagram', handleTestImport);
+    };
+  }, [setDiagram, setImportErrorState]);
 
   // FR-15: Undo/Redo keyboard shortcuts (Ctrl+Z / Cmd+Z, Ctrl+Y / Cmd+Shift+Z)
   useEffect(() => {
@@ -574,6 +636,7 @@ export function App() {
             selectedTableIds={selectedTableIds}
             onTableSelect={handleTableSelect}
             onCanvasClick={handleCanvasClick}
+            onDrop={handleDrop}
             style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}
           />
           {isAddTableModalOpen && (

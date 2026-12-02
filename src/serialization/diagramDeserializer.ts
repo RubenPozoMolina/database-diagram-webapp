@@ -239,6 +239,11 @@ function validateDiagramRoot(diagram: unknown): asserts diagram is {
 /**
  * Deserialize a SerializedExport payload into a Diagram.
  *
+ * Unknown properties at any level (root, table, column, relationship,
+ * unique constraint, index) are tolerated: they are ignored and do not
+ * cause the import to fail. This implements FR-27 — the application tolerates
+ * unknown optional properties where the schema allows them.
+ *
  * @throws {DiagramImportError} when the payload is invalid, has an
  *         unsupported version, or does not contain a supported diagram model.
  */
@@ -366,6 +371,10 @@ export function deserializeDiagram(payload: SerializedExport): Diagram {
  * This is the entry point used by the import UI. It accepts any JSON value
  * (e.g. the result of JSON.parse) and converts it to a SerializedExport
  * before deserializing, so type errors surface as DiagramImportError.
+ *
+ * Unknown properties at any level are tolerated (ignored) and do not
+ * cause the import to fail — see {@link deserializeDiagram} for details
+ * (FR-27).
  *
  * @throws {DiagramImportError} when the JSON value is not a valid diagram
  *         export payload.
