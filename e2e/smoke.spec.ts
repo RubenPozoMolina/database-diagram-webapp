@@ -285,6 +285,13 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
   test('renders all connection fields and profile controls fully visible', async ({
     page,
   }) => {
+    // Debug: check if the connection form elements exist in the DOM.
+    const profileNameExists = await page.evaluate(() => !!document.getElementById('conn-profile-name'));
+    expect(profileNameExists).toBe(true);
+
+    const hostExists = await page.evaluate(() => !!document.getElementById('conn-host'));
+    expect(hostExists).toBe(true);
+
     // Every field and control in the connection panel must be visible.
     await expect(page.locator('#conn-host')).toBeVisible();
     await expect(page.locator('#conn-port')).toBeVisible();
