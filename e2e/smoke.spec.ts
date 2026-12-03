@@ -267,3 +267,137 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(ordersBox!.y).toBeCloseTo(100, -1);
   });
 });
+
+test.describe('FR-42: connection profile save/load without passwords', () => {
+  const connectionConfig = {
+    host: 'db.example.com',
+    port: '5433',
+    database: 'mydb',
+    user: 'app_user',
+    password: 's3cret',
+    schema: 'public',
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+  });
+
+  test('renders all connection fields and profile controls fully visible', async ({
+    page,
+  }) => {
+    // Every field and control in the connection panel must be visible.
+    await expect(page.getByLabel('Host')).toBeVisible();
+    await expect(page.getByLabel('Port')).toBeVisible();
+    await expect(page.getByLabel('Database')).toBeVisible();
+    await expect(page.getByLabel('User')).toBeVisible();
+    await expect(page.getByLabel('Password')).toBeVisible();
+    await expect(page.getByLabel('Schema')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
+    await expect(page.getByLabel('Saved connection profile')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Apply selected profile to form/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Delete selected profile/ })).toBeVisible();
+    await expect(page.getByLabel('Save profile as')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Save current connection as a named profile/ })).toBeVisible();
+
+    // Full-page screenshot for visual QA evidence.
+    await page.screenshot({
+      path: '/artifacts/fr-42-connection-form-visible.png',
+      fullPage: true,
+    });
+  });
+
+  test('saves a connection profile without storing the password', async ({
+    page,
+  }) => {
+    // Fill in connection details including a password.
+    await page.getByLabel('Host').fill(connectionConfig.host);
+    await page.getByLabel('Port').fill(connectionConfig.port);
+    await page.getByLabel('Database').fill(connectionConfig.database);
+    await page.getByLabel('User').fill(connectionConfig.user);
+    await page.getByLabel('Password').fill(connectionConfig.password);
+    await page.getByLabel('Schema').fill(connectionConfig.schema);
+
+    // Save as a named profile.
+    await page.getByLabel('Save profile as').fill('production-db');
+    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+
+    // The profile must appear in the selector.
+    const profileSelect = page.getByLabel('Saved connection profile');
+    await expect(profileSelect).toContainText('production-db');
+
+    // Screenshot after saving the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-saved.png',
+      fullPage: true,
+    });
+  });
+
+  test('applies a saved profile leaving the password blank', async ({
+    page,
+  }) => {
+    // Save a profile first.
+    await page.getByLabel('Host').fill(connectionConfig.host);
+    await page.getByLabel('Port').fill(connectionConfig.port);
+    await page.getByLabel('Database').fill(connectionConfig.database);
+    await page.getByLabel('User').fill(connectionConfig.user);
+    await page.getByLabel('Password').fill(connectionConfig.password);
+    await page.getByLabel('Schema').fill(connectionConfig.schema);
+    await page.getByLabel('Save profile as').fill('production-db');
+    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+
+    // Clear every field.
+    await page.getByLabel('Host').fill('');
+    await page.getByLabel('Port').fill('');
+    await page.getByLabel('Database').fill('');
+    await page.getByLabel('User').fill('');
+    await page.getByLabel('Password').fill('');
+    await page.getByLabel('Schema').fill('');
+
+    // Apply the saved profile.
+    await page.getByLabel('Saved connection profile').selectOption('production-db');
+    await page.getByRole('button', { name: /Apply selected profile to form/ }).click();
+
+    // Non-password fields are restored from the profile.
+    await expect(page.getByLabel('Host')).toHaveValue(connectionConfig.host);
+    await expect(page.getByLabel('Database')).toHaveValue(connectionConfig.database);
+    await expect(page.getByLabel('User')).toHaveValue(connectionConfig.user);
+    await expect(page.getByLabel('Schema')).toHaveValue(connectionConfig.schema);
+    // The password is intentionally left blank (never restored from a profile).
+    await expect(page.getByLabel('Password')).toHaveValue('');
+
+    // Screenshot after applying the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-applied.png',
+      fullPage: true,
+    });
+  });
+
+  test('deletes a saved profile', async ({ page }) => {
+    // Save a profile first.
+    await page.getByLabel('Host').fill(connectionConfig.host);
+    await page.getByLabel('Port').fill(connectionConfig.port);
+    await page.getByLabel('Database').fill(connectionConfig.database);
+    await page.getByLabel('User').fill(connectionConfig.user);
+    await page.getByLabel('Password').fill(connectionConfig.password);
+    await page.getByLabel('Schema').fill(connectionConfig.schema);
+    await page.getByLabel('Save profile as').fill('production-db');
+    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+
+    // Accept the delete confirmation dialog.
+    page.on('dialog', (dialog) => dialog.accept());
+
+    // Select and delete the profile.
+    await page.getByLabel('Saved connection profile').selectOption('production-db');
+    await page.getByRole('button', { name: /Delete selected profile/ }).click();
+
+    // The profile must no longer appear in the selector.
+    const profileSelect = page.getByLabel('Saved connection profile');
+    await expect(profileSelect).not.toContainText('production-db');
+
+    // Screenshot after deleting the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-deleted.png',
+      fullPage: true,
+    });
+  });
+});
