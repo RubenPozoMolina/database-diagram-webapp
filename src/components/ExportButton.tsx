@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Diagram } from '../types/diagram';
 import { serializeDiagram } from '../serialization/diagramSerializer';
 
@@ -6,7 +7,11 @@ interface ExportButtonProps {
   onComplete?: () => void;
 }
 
+type CopyStatus = 'idle' | 'copied' | 'error';
+
 export function ExportButton({ diagram, onComplete }: ExportButtonProps) {
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
+
   const handleExport = () => {
     const exportPayload = serializeDiagram(diagram);
     const blob = new Blob(
@@ -33,14 +38,48 @@ export function ExportButton({ diagram, onComplete }: ExportButtonProps) {
     onComplete?.();
   };
 
+  const handleCopy = async () => {
+    const json = JSON.stringify(serializeDiagram(diagram), null, 2);
+    setCopyStatus('idle');
+    try {
+      const clipboard = navigator.clipboard;
+      if (!clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
+      await clipboard.writeText(json);
+      setCopyStatus('copied');
+      onComplete?.();
+      setTimeout(() => setCopyStatus('idle'), 2000);
+    } catch {
+      setCopyStatus('error');
+      setTimeout(() => setCopyStatus('idle'), 2000);
+    }
+  };
+
   return (
-    <button
-      type="button"
-      className="export-button"
-      onClick={handleExport}
-      aria-label="Export diagram to JSON"
-    >
-      Export to JSON
-    </button>
+    <div className="export-controls">
+      <button
+        type="button"
+        className="export-button"
+        onClick={handleExport}
+        aria-label="Export diagram to JSON"
+      >
+        Export to JSON
+      </button>
+      <button
+        type="button"
+        className="copy-button"
+        onClick={handleCopy}
+        aria-label="Copy diagram JSON to clipboard"
+        aria-pressed={copyStatus === 'copied'}
+      >
+        {copyStatus === 'copied' ? 'Copied!' : 'Copy to clipboard'}
+      </button>
+      {copyStatus === 'error' && (
+        <span className="copy-error" role="alert">
+          Could not copy to clipboard
+        </span>
+      )}
+    </div>
   );
 }

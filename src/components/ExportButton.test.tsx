@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ExportButton } from './ExportButton';
 import { createEmptyDiagram } from '../types/diagram';
 
@@ -14,6 +14,8 @@ describe('ExportButton', () => {
   let clickSpy: ReturnType<typeof vi.spyOn>;
   let capturedAnchor: HTMLAnchorElement | null = null;
   let originalBlob: typeof Blob | undefined;
+  let writeTextMock: ReturnType<typeof vi.fn>;
+  let originalClipboard: typeof navigator.clipboard;
 
   beforeEach(() => {
     capturedAnchor = null;
@@ -37,17 +39,38 @@ describe('ExportButton', () => {
       }
       return el;
     });
+
+    // Mock the Clipboard API so the copy path can be exercised deterministically.
+    originalClipboard = navigator.clipboard;
+    writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      get: () => ({ writeText: writeTextMock }),
+    });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     globalThis.Blob = originalBlob!;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      get: () => originalClipboard,
+    });
   });
 
   it('renders an Export to JSON button', () => {
     render(<ExportButton diagram={createEmptyDiagram()} />);
     expect(
       screen.getByRole('button', { name: /export diagram to json/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders a Copy to clipboard button', () => {
+    render(<ExportButton diagram={createEmptyDiagram()} />);
+    expect(
+      screen.getByRole('button', {
+        name: /copy diagram json to clipboard/i,
+      }),
     ).toBeInTheDocument();
   });
 
@@ -154,5 +177,60 @@ describe('ExportButton', () => {
     fireEvent.click(screen.getByRole('button', { name: /export diagram to json/i }));
 
     expect(capturedAnchor!.download).toMatch(/diagram\.json$/);
+  });
+
+  it('copies the diagram JSON to the clipboard when the copy button is clicked', async () => {
+    const diagram = createEmptyDiagram('Copy Diagram');
+    diagram.tables.push({
+      id: 'table-users',
+      name: 'users',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+      columns: [],
+      indexes: [],
+    });
+
+    render(<ExportButton diagram={diagram} />);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /copy diagram json to clipboard/i,
+      }),
+    );
+
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    const copied = writeTextMock.mock.calls[0][0];
+    expect(JSON.parse(copied as string).diagram.name).toBe('Copy Diagram');
+
+    // The button announces success via aria-pressed.
+    await vi.waitFor(() => {
+      expect(
+        screen.getByRole('button', {
+          name: /copy diagram json to clipboard/i,
+        }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  it('shows an error when the clipboard API is unavailable', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      get: () => undefined,
+    });
+    const diagram = createEmptyDiagram('Copy Diagram');
+
+    render(<ExportButton diagram={diagram} />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: /copy diagram json to clipboard/i,
+        }),
+      );
+    });
+
+    expect(
+      screen.getByText(/could not copy to clipboard/i),
+    ).toBeInTheDocument();
   });
 });
