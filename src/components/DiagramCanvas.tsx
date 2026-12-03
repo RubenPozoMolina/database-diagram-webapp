@@ -33,11 +33,11 @@ interface DiagramCanvasProps {
   ) => void;
   columnPositions?: Map<string, Map<string, { x: number; y: number }>>;
   /** IDs of currently selected tables, used for visual selection highlighting. */
-  selectedTableIds: Set<string>;
+  selectedTableIds?: Set<string>;
   /** Callback invoked when a table is selected on the canvas. */
-  onTableSelect: (tableId: string) => void;
+  onTableSelect?: (tableId: string) => void;
   /** Callback invoked when the canvas background is clicked. */
-  onCanvasClick: () => void;
+  onCanvasClick?: () => void;
   style?: React.CSSProperties;
   /** Callback invoked when a file is dropped onto the canvas. */
   onDrop?: (file: File) => void;
