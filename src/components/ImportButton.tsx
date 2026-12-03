@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type { Diagram } from '../types/diagram';
 import { deserializeJson, DiagramImportError } from '../serialization/diagramDeserializer';
+import { MAX_IMPORT_FILE_SIZE, maxImportFileSizeDescription } from '../config/fileSizeLimit';
 
 interface ImportButtonProps {
   onImport: (diagram: Diagram) => void;
@@ -17,6 +18,13 @@ export function ImportButton({ onImport, onError }: ImportButtonProps) {
 
       if (!file.name.toLowerCase().endsWith('.json')) {
         onError('Please select a JSON file.');
+        return;
+      }
+
+      if (file.size > MAX_IMPORT_FILE_SIZE) {
+        onError(
+          `File is too large: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum import size is ${maxImportFileSizeDescription()}.`,
+        );
         return;
       }
 

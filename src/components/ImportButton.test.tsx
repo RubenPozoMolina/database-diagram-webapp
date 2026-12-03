@@ -206,6 +206,73 @@ describe('ImportButton', () => {
     );
   });
 
+  /* ---- FR-28: file size limit ---- */
+
+  it('rejects a file above the configurable size limit', () => {
+    const onImport = vi.fn();
+    const onError = vi.fn();
+    render(<ImportButton onImport={onImport} onError={onError} />);
+
+    // Build a small JSON payload but override the Blob size to simulate a large file.
+    const payload = {
+      version: DIAGRAM_JSON_VERSION,
+      diagram: {
+        id: 'table-1',
+        name: 'Large File',
+        tables: [],
+        relationships: [],
+        uniqueConstraints: [],
+        indexes: [],
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    };
+    const file = createFile(JSON.stringify(payload), 'large.json', 'application/json');
+    Object.defineProperty(file, 'size', { value: 11 * 1024 * 1024, configurable: true }); // 11 MB
+
+    const input = document.querySelector('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [file] });
+    fireEvent.change(input);
+
+    expect(onImport).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith(
+      expect.stringMatching(/file is too large/i),
+    );
+    expect(onError).toHaveBeenCalledWith(
+      expect.stringContaining('10 MB'),
+    );
+  });
+
+  it('accepts a file at or below the size limit', () => {
+    const onImport = vi.fn();
+    const onError = vi.fn();
+    render(<ImportButton onImport={onImport} onError={onError} />);
+
+    const diagram = createEmptyDiagram('Within Limit');
+    diagram.tables.push({
+      id: 'table-1',
+      name: 'users',
+      x: 100,
+      y: 100,
+      width: 240,
+      height: 200,
+      columns: [],
+      indexes: [],
+    });
+    const exportPayload = serializeDiagram(diagram);
+    const jsonString = JSON.stringify(exportPayload);
+    const file = createFile([jsonString], 'within-limit.json', 'application/json');
+    // Override size to exactly 10 MB (at the limit, should be accepted).
+    Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024, configurable: true });
+
+    const input = document.querySelector('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [file] });
+    fireEvent.change(input);
+
+    expect(onImport).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('round-trips through export then import', () => {
     const onImport = vi.fn();
     const onError = vi.fn();

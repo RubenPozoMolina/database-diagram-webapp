@@ -340,8 +340,21 @@ function convertDiagram(diagram: Diagram): DdlDiagram {
       onDelete: rel.onDelete ?? 'no action',
       onUpdate: rel.onUpdate ?? 'no action',
     })),
-    uniqueConstraints: [],
-    indexes: [],
+    uniqueConstraints: diagram.uniqueConstraints.map((uc) => ({
+      id: uc.id,
+      tableId: uc.tableId,
+      columnIds: uc.columnIds,
+      name: uc.name ?? null,
+    })),
+    indexes: diagram.tables.flatMap((table) =>
+      table.indexes.map((idx) => ({
+        id: idx.id,
+        tableId: idx.tableId,
+        columnIds: idx.columnIds,
+        unique: idx.unique ?? false,
+        name: idx.name ?? null,
+      })),
+    ),
   };
 }
 
