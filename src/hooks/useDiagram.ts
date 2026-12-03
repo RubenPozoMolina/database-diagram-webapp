@@ -455,9 +455,8 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
       } else {
         selectedTableIdsRef.current.add(tableId);
       }
-      markDirty();
     },
-    [markDirty],
+    [],
   );
 
   const selectAllTables = useCallback(() => {
@@ -469,14 +468,12 @@ export function useDiagram(initialName?: string): UseDiagramReturn {
     selectedTableIdsRef.current = new Set(
       diagramRef.current.tables.map((t) => t.id),
     );
-    markDirty();
-  }, [markDirty]);
+  }, []);
 
   const clearSelection = useCallback(() => {
     setSelectedTableIds(new Set());
     selectedTableIdsRef.current = new Set();
-    markDirty();
-  }, [markDirty]);
+  }, []);
 
   const alignTables = useCallback(
     (alignment: Alignment) => {
