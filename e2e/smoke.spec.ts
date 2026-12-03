@@ -285,6 +285,9 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
   test('renders all connection fields and profile controls fully visible', async ({
     page,
   }) => {
+    // Wait for the connection form to fully mount.
+    await page.waitForSelector('#conn-profile-name', { state: 'visible' });
+
     // Every field and control in the connection panel must be visible.
     await expect(page.locator('#conn-host')).toBeVisible();
     await expect(page.locator('#conn-port')).toBeVisible();
@@ -309,6 +312,9 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
   test('saves a connection profile without storing the password', async ({
     page,
   }) => {
+    // Wait for the connection form to fully mount.
+    await page.waitForSelector('#conn-profile-name', { state: 'visible' });
+
     // Fill in connection details including a password.
     await page.locator('#conn-host').fill(connectionConfig.host);
     await page.locator('#conn-port').fill(connectionConfig.port);
@@ -335,6 +341,9 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
   test('applies a saved profile leaving the password blank', async ({
     page,
   }) => {
+    // Wait for the connection form to fully mount.
+    await page.waitForSelector('#conn-profile-name', { state: 'visible' });
+
     // Save a profile first.
     await page.locator('#conn-host').fill(connectionConfig.host);
     await page.locator('#conn-port').fill(connectionConfig.port);
@@ -373,6 +382,9 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
   });
 
   test('deletes a saved profile', async ({ page }) => {
+    // Wait for the connection form to fully mount.
+    await page.waitForSelector('#conn-profile-name', { state: 'visible' });
+
     // Save a profile first.
     await page.locator('#conn-host').fill(connectionConfig.host);
     await page.locator('#conn-port').fill(connectionConfig.port);
