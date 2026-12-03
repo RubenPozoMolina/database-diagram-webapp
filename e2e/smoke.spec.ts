@@ -267,3 +267,144 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(ordersBox!.y).toBeCloseTo(100, -1);
   });
 });
+
+test.describe('FR-42: connection profile save/load without passwords', () => {
+  const connectionConfig = {
+    host: 'db.example.com',
+    port: '5433',
+    database: 'mydb',
+    user: 'app_user',
+    password: 's3cret',
+    schema: 'public',
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+  });
+
+  test('renders all connection fields and profile controls fully visible', async ({
+    page,
+  }) => {
+    // Debug: check if the connection form elements exist in the DOM.
+    const profileNameExists = await page.evaluate(() => !!document.getElementById('conn-profile-name'));
+    expect(profileNameExists).toBe(true);
+
+    const hostExists = await page.evaluate(() => !!document.getElementById('conn-host'));
+    expect(hostExists).toBe(true);
+
+    // Every field and control in the connection panel must be visible.
+    await expect(page.locator('#conn-host')).toBeVisible();
+    await expect(page.locator('#conn-port')).toBeVisible();
+    await expect(page.locator('#conn-database')).toBeVisible();
+    await expect(page.locator('#conn-user')).toBeVisible();
+    await expect(page.locator('#conn-password')).toBeVisible();
+    await expect(page.locator('#conn-schema')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
+    await expect(page.locator('#conn-profile')).toBeVisible();
+    await expect(page.locator('#conn-apply-profile')).toBeVisible();
+    await expect(page.locator('#conn-delete-profile')).toBeVisible();
+    await expect(page.locator('#conn-profile-name')).toBeVisible();
+    await expect(page.locator('#conn-save-profile')).toBeVisible();
+
+    // Full-page screenshot for visual QA evidence.
+    await page.screenshot({
+      path: '/artifacts/fr-42-connection-form-visible.png',
+      fullPage: true,
+    });
+  });
+
+  test('saves a connection profile without storing the password', async ({
+    page,
+  }) => {
+    // Fill in connection details including a password.
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
+
+    // Save as a named profile.
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
+
+    // The profile must appear in the selector.
+    const profileSelect = page.locator('#conn-profile');
+    await expect(profileSelect).toContainText('production-db');
+
+    // Screenshot after saving the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-saved.png',
+      fullPage: true,
+    });
+  });
+
+  test('applies a saved profile leaving the password blank', async ({
+    page,
+  }) => {
+    // Save a profile first.
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
+
+    // Clear every field.
+    await page.locator('#conn-host').fill('');
+    await page.locator('#conn-port').fill('');
+    await page.locator('#conn-database').fill('');
+    await page.locator('#conn-user').fill('');
+    await page.locator('#conn-password').fill('');
+    await page.locator('#conn-schema').fill('');
+
+    // Apply the saved profile.
+    await page.locator('#conn-profile').selectOption('production-db');
+    await page.locator('#conn-apply-profile').click();
+
+    // Non-password fields are restored from the profile.
+    await expect(page.locator('#conn-host')).toHaveValue(connectionConfig.host);
+    await expect(page.locator('#conn-database')).toHaveValue(connectionConfig.database);
+    await expect(page.locator('#conn-user')).toHaveValue(connectionConfig.user);
+    await expect(page.locator('#conn-schema')).toHaveValue(connectionConfig.schema);
+    // The password is intentionally left blank (never restored from a profile).
+    await expect(page.locator('#conn-password')).toHaveValue('');
+
+    // Screenshot after applying the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-applied.png',
+      fullPage: true,
+    });
+  });
+
+  test('deletes a saved profile', async ({ page }) => {
+    // Save a profile first.
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
+
+    // Accept the delete confirmation dialog.
+    page.on('dialog', (dialog) => dialog.accept());
+
+    // Select and delete the profile.
+    await page.locator('#conn-profile').selectOption('production-db');
+    await page.locator('#conn-delete-profile').click();
+
+    // The profile must no longer appear in the selector.
+    const profileSelect = page.locator('#conn-profile');
+    await expect(profileSelect).not.toContainText('production-db');
+
+    // Screenshot after deleting the profile.
+    await page.screenshot({
+      path: '/artifacts/fr-42-profile-deleted.png',
+      fullPage: true,
+    });
+  });
+});

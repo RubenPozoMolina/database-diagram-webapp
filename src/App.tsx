@@ -13,6 +13,7 @@ import { UnsavedChangesDialog } from './components/UnsavedChangesDialog';
 import type { Column, Diagram, Table, UniqueConstraint } from './types/diagram';
 import type { ConnectionConfig, ConnectionResult } from './types';
 import { deserializeJson, DiagramImportError } from './serialization/diagramDeserializer';
+import { MAX_IMPORT_FILE_SIZE, maxImportFileSizeDescription } from './config/fileSizeLimit';
 
 const CANVAS_WIDTH = 1200;
 const CANVAS_HEIGHT = 800;
@@ -58,6 +59,10 @@ export function App() {
     connect,
     disconnect,
     clearMessage,
+    profiles,
+    saveProfile,
+    deleteProfile,
+    applyProfile,
   } = useConnection();
 
   const connectionFormRef = useRef<HTMLDivElement | null>(null);
@@ -115,14 +120,30 @@ export function App() {
     const container = connectionFormRef.current;
     if (!container) return;
 
-    const form = new ConnectionForm({ container, submitConnection: handleConnect });
+    const form = new ConnectionForm({
+      container,
+      submitConnection: handleConnect,
+      profiles,
+      onSaveProfile: (connectionConfig, name) => {
+        saveProfile(connectionConfig, name);
+      },
+      onLoadProfile: (id) => {
+        const profileConfig = applyProfile(id);
+        if (profileConfig && connectionFormRefInstance.current) {
+          connectionFormRefInstance.current.applyProfileToForm(id);
+        }
+      },
+      onDeleteProfile: (id) => {
+        deleteProfile(id);
+      },
+    });
     connectionFormRefInstance.current = form;
 
     return () => {
       form.destroy();
       connectionFormRefInstance.current = null;
     };
-  }, [handleConnect]);
+  }, [handleConnect, profiles, saveProfile, deleteProfile, applyProfile]);
 
   const handleNewDiagram = () => {
     if (isDirty) {
@@ -166,6 +187,14 @@ export function App() {
         setImportErrorState('Please drop a JSON file.');
         return;
       }
+
+      if (file.size > MAX_IMPORT_FILE_SIZE) {
+        setImportErrorState(
+          `File is too large: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum import size is ${maxImportFileSizeDescription()}.`,
+        );
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = () => {
         try {

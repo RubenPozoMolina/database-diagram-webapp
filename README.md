@@ -81,6 +81,16 @@ then an empty canvas is displayed where tables and relationships can be added.
 - Canvas supports rendering table nodes.
 - Canvas supports rendering relationship lines between tables.
 
+## File Import Size Limit (FR-28)
+
+The application rejects JSON import files above a configurable size limit
+(default 10 MB) with a clear error message. This applies to both file picker
+import and drag-and-drop import onto the canvas.
+
+The limit is defined in `src/config/fileSizeLimit.ts` as `MAX_IMPORT_FILE_SIZE`
+(default `10 * 1024 * 1024` bytes = 10 MB). Change this constant to adjust the
+limit; no rebuild is required beyond the normal `npm run build`.
+
 ## Running the Tests
 
 All tests run inside Docker containers (never on the host), per the
@@ -215,6 +225,14 @@ Run the unit and performance test suites:
 docker compose -f docker-compose.test.yml run --rm tests
 docker compose -f docker-compose.test.yml run --rm perf-tests
 ```
+
+The `tests` service now starts a `backend` (Express API on port 3000) and
+`postgres` (PostgreSQL 14+) service alongside the app, all on the shared
+`qa-st001-network`. The backend becomes healthy before the tests start
+(`depends_on: backend: service_healthy`), so E2E schema-import tests can reach
+`POST /api/read-schema` without timing out. No separate backend command is
+needed — `docker compose -f docker-compose.test.yml run --rm tests` brings up
+the full test stack (app, backend, postgres, tests) in one command.
 
 ### Running the application (production)
 

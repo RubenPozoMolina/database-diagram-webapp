@@ -11,7 +11,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ConnectionForm } from '../connection/ConnectionForm';
-import type { ConnectionConfig } from '../types';
+import type { ConnectionConfig, ConnectionProfile } from '../types';
 
 function appendContainer(): HTMLElement {
   const el = document.createElement('div');
@@ -309,6 +309,242 @@ describe('ConnectionForm', () => {
       await new Promise((r) => setTimeout(r, 20));
 
       expect(fakeSubmit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('connection profile management (FR-42)', () => {
+    let onSaveProfile: ReturnType<typeof vi.fn>;
+    let onLoadProfile: ReturnType<typeof vi.fn>;
+    let onDeleteProfile: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      onSaveProfile = vi.fn();
+      onLoadProfile = vi.fn();
+      onDeleteProfile = vi.fn();
+    });
+
+    it('renders the profile selector group', () => {
+      new ConnectionForm({
+        container,
+        profiles: [],
+        onSaveProfile,
+        onLoadProfile,
+        onDeleteProfile,
+      });
+
+      expect(document.getElementById('conn-profile')).not.toBeNull();
+      expect(document.getElementById('conn-apply-profile')).not.toBeNull();
+      expect(document.getElementById('conn-delete-profile')).not.toBeNull();
+      expect(document.getElementById('conn-profile-name')).not.toBeNull();
+      expect(document.getElementById('conn-save-profile')).not.toBeNull();
+    });
+
+    it('disables Apply and Delete when no profiles exist', () => {
+      new ConnectionForm({
+        container,
+        profiles: [],
+        onSaveProfile,
+        onLoadProfile,
+        onDeleteProfile,
+      });
+
+      const apply = document.getElementById('conn-apply-profile') as HTMLButtonElement;
+      const del = document.getElementById('conn-delete-profile') as HTMLButtonElement;
+      expect(apply.disabled).toBe(true);
+      expect(del.disabled).toBe(true);
+    });
+
+    it('enables Apply and Delete when a profile is selected', () => {
+      const profiles = [
+        {
+          id: 'profile-1',
+          name: 'prod',
+          host: 'db.example.com',
+          port: 5432,
+          database: 'mydb',
+          user: 'app_user',
+          schema: 'public',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ];
+
+      new ConnectionForm({
+        container,
+        profiles,
+        onSaveProfile,
+        onLoadProfile,
+        onDeleteProfile,
+      });
+
+      const select = document.getElementById('conn-profile') as HTMLSelectElement;
+      select.value = 'profile-1';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const apply = document.getElementById('conn-apply-profile') as HTMLButtonElement;
+      const del = document.getElementById('conn-delete-profile') as HTMLButtonElement;
+      expect(apply.disabled).toBe(false);
+      expect(del.disabled).toBe(false);
+    });
+
+    it('calls onLoadProfile when Apply is clicked with a selection', () => {
+      const profiles = [
+        {
+          id: 'profile-1',
+          name: 'prod',
+          host: 'db.example.com',
+          port: 5432,
+          database: 'mydb',
+          user: 'app_user',
+          schema: 'public',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ];
+
+      new ConnectionForm({
+        container,
+        profiles,
+        onSaveProfile,
+        onLoadProfile,
+        onDeleteProfile,
+      });
+
+      const select = document.getElementById('conn-profile') as HTMLSelectElement;
+      select.value = 'profile-1';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const apply = document.getElementById('conn-apply-profile') as HTMLButtonElement;
+      apply.click();
+
+      expect(onLoadProfile).toHaveBeenCalledWith('profile-1');
+    });
+
+    it('calls onDeleteProfile when Delete is clicked with a selection', () => {
+      const profiles = [
+        {
+          id: 'profile-1',
+          name: 'prod',
+          host: 'db.example.com',
+          port: 5432,
+          database: 'mydb',
+          user: 'app_user',
+          schema: 'public',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ];
+
+      new ConnectionForm({
+        container,
+        profiles,
+        onSaveProfile,
+        onLoadProfile,
+        onDeleteProfile,
+      });
+
+      const select = document.getElementById('conn-profile') as HTMLSelectElement;
+      select.value = 'profile-1';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+
+      // Mock confirm to return true
+      const originalConfirm = window.confirm;
+      window.confirm = vi.fn(() => true);
+      try {
+        const del = document.getElementById('conn-delete-profile') as HTMLButtonElement;
+        del.click();
+        expect(onDeleteProfile).toHaveBeenCalledWith('profile-1');
+      } finally {
+        window.confirm = originalConfirm;
+      }
+    });
+
+    it('calls onSaveProfile with form values and name when Save profile is clicked', () => {
+      const onSaveProfile = vi.fn();
+
+      new ConnectionForm({
+        container,
+        profiles: [],
+        onSaveProfile,
+        onLoadProfile: vi.fn(),
+        onDeleteProfile: vi.fn(),
+      });
+
+      const host = document.getElementById('conn-host') as HTMLInputElement;
+      const port = document.getElementById('conn-port') as HTMLInputElement;
+      const database = document.getElementById('conn-database') as HTMLInputElement;
+      const user = document.getElementById('conn-user') as HTMLInputElement;
+      const password = document.getElementById('conn-password') as HTMLInputElement;
+      const schema = document.getElementById('conn-schema') as HTMLInputElement;
+
+      host.value = 'db.example.com';
+      port.value = '5433';
+      database.value = 'mydb';
+      user.value = 'app_user';
+      password.value = 's3cret';
+      schema.value = 'public';
+
+      const nameInput = document.getElementById('conn-profile-name') as HTMLInputElement;
+      nameInput.value = 'production-db';
+
+      const saveBtn = document.getElementById('conn-save-profile') as HTMLButtonElement;
+      saveBtn.click();
+
+      expect(onSaveProfile).toHaveBeenCalledWith(
+        {
+          host: 'db.example.com',
+          port: 5433,
+          database: 'mydb',
+          user: 'app_user',
+          password: 's3cret',
+          schema: 'public',
+        },
+        'production-db',
+      );
+    });
+
+    it('applyProfileToForm sets non-password fields from profile, leaving password blank', () => {
+      const profiles = [
+        {
+          id: 'profile-1',
+          name: 'prod',
+          host: 'db.example.com',
+          port: 5433,
+          database: 'mydb',
+          user: 'app_user',
+          schema: 'public',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ];
+
+      const form = new ConnectionForm({
+        container,
+        profiles,
+        onSaveProfile: vi.fn(),
+        onLoadProfile: vi.fn(),
+        onDeleteProfile: vi.fn(),
+      });
+
+      // Set a password first
+      const password = document.getElementById('conn-password') as HTMLInputElement;
+      password.value = 'secret-password';
+
+      form.applyProfileToForm('profile-1');
+
+      const host = document.getElementById('conn-host') as HTMLInputElement;
+      const port = document.getElementById('conn-port') as HTMLInputElement;
+      const database = document.getElementById('conn-database') as HTMLInputElement;
+      const user = document.getElementById('conn-user') as HTMLInputElement;
+      const schema = document.getElementById('conn-schema') as HTMLInputElement;
+
+      expect(host.value).toBe('db.example.com');
+      expect(port.value).toBe('5433');
+      expect(database.value).toBe('mydb');
+      expect(user.value).toBe('app_user');
+      expect(schema.value).toBe('public');
+      // Password is intentionally left blank
+      expect(password.value).toBe('');
     });
   });
 });
