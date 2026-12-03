@@ -286,18 +286,18 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     page,
   }) => {
     // Every field and control in the connection panel must be visible.
-    await expect(page.getByLabel('Host')).toBeVisible();
-    await expect(page.getByLabel('Port')).toBeVisible();
-    await expect(page.getByLabel('Database')).toBeVisible();
-    await expect(page.getByLabel('User')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
-    await expect(page.getByLabel('Schema')).toBeVisible();
+    await expect(page.locator('#conn-host')).toBeVisible();
+    await expect(page.locator('#conn-port')).toBeVisible();
+    await expect(page.locator('#conn-database')).toBeVisible();
+    await expect(page.locator('#conn-user')).toBeVisible();
+    await expect(page.locator('#conn-password')).toBeVisible();
+    await expect(page.locator('#conn-schema')).toBeVisible();
     await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
-    await expect(page.getByLabel('Saved connection profile')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Apply selected profile to form/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Delete selected profile/ })).toBeVisible();
-    await expect(page.getByLabel('Save profile as')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Save current connection as a named profile/ })).toBeVisible();
+    await expect(page.locator('#conn-profile')).toBeVisible();
+    await expect(page.locator('#conn-apply-profile')).toBeVisible();
+    await expect(page.locator('#conn-delete-profile')).toBeVisible();
+    await expect(page.locator('#conn-profile-name')).toBeVisible();
+    await expect(page.locator('#conn-save-profile')).toBeVisible();
 
     // Full-page screenshot for visual QA evidence.
     await page.screenshot({
@@ -310,19 +310,19 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     page,
   }) => {
     // Fill in connection details including a password.
-    await page.getByLabel('Host').fill(connectionConfig.host);
-    await page.getByLabel('Port').fill(connectionConfig.port);
-    await page.getByLabel('Database').fill(connectionConfig.database);
-    await page.getByLabel('User').fill(connectionConfig.user);
-    await page.getByLabel('Password').fill(connectionConfig.password);
-    await page.getByLabel('Schema').fill(connectionConfig.schema);
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
 
     // Save as a named profile.
-    await page.getByLabel('Save profile as').fill('production-db');
-    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
 
     // The profile must appear in the selector.
-    const profileSelect = page.getByLabel('Saved connection profile');
+    const profileSelect = page.locator('#conn-profile');
     await expect(profileSelect).toContainText('production-db');
 
     // Screenshot after saving the profile.
@@ -336,34 +336,34 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     page,
   }) => {
     // Save a profile first.
-    await page.getByLabel('Host').fill(connectionConfig.host);
-    await page.getByLabel('Port').fill(connectionConfig.port);
-    await page.getByLabel('Database').fill(connectionConfig.database);
-    await page.getByLabel('User').fill(connectionConfig.user);
-    await page.getByLabel('Password').fill(connectionConfig.password);
-    await page.getByLabel('Schema').fill(connectionConfig.schema);
-    await page.getByLabel('Save profile as').fill('production-db');
-    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
 
     // Clear every field.
-    await page.getByLabel('Host').fill('');
-    await page.getByLabel('Port').fill('');
-    await page.getByLabel('Database').fill('');
-    await page.getByLabel('User').fill('');
-    await page.getByLabel('Password').fill('');
-    await page.getByLabel('Schema').fill('');
+    await page.locator('#conn-host').fill('');
+    await page.locator('#conn-port').fill('');
+    await page.locator('#conn-database').fill('');
+    await page.locator('#conn-user').fill('');
+    await page.locator('#conn-password').fill('');
+    await page.locator('#conn-schema').fill('');
 
     // Apply the saved profile.
-    await page.getByLabel('Saved connection profile').selectOption('production-db');
-    await page.getByRole('button', { name: /Apply selected profile to form/ }).click();
+    await page.locator('#conn-profile').selectOption('production-db');
+    await page.locator('#conn-apply-profile').click();
 
     // Non-password fields are restored from the profile.
-    await expect(page.getByLabel('Host')).toHaveValue(connectionConfig.host);
-    await expect(page.getByLabel('Database')).toHaveValue(connectionConfig.database);
-    await expect(page.getByLabel('User')).toHaveValue(connectionConfig.user);
-    await expect(page.getByLabel('Schema')).toHaveValue(connectionConfig.schema);
+    await expect(page.locator('#conn-host')).toHaveValue(connectionConfig.host);
+    await expect(page.locator('#conn-database')).toHaveValue(connectionConfig.database);
+    await expect(page.locator('#conn-user')).toHaveValue(connectionConfig.user);
+    await expect(page.locator('#conn-schema')).toHaveValue(connectionConfig.schema);
     // The password is intentionally left blank (never restored from a profile).
-    await expect(page.getByLabel('Password')).toHaveValue('');
+    await expect(page.locator('#conn-password')).toHaveValue('');
 
     // Screenshot after applying the profile.
     await page.screenshot({
@@ -374,24 +374,24 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
 
   test('deletes a saved profile', async ({ page }) => {
     // Save a profile first.
-    await page.getByLabel('Host').fill(connectionConfig.host);
-    await page.getByLabel('Port').fill(connectionConfig.port);
-    await page.getByLabel('Database').fill(connectionConfig.database);
-    await page.getByLabel('User').fill(connectionConfig.user);
-    await page.getByLabel('Password').fill(connectionConfig.password);
-    await page.getByLabel('Schema').fill(connectionConfig.schema);
-    await page.getByLabel('Save profile as').fill('production-db');
-    await page.getByRole('button', { name: /Save current connection as a named profile/ }).click();
+    await page.locator('#conn-host').fill(connectionConfig.host);
+    await page.locator('#conn-port').fill(connectionConfig.port);
+    await page.locator('#conn-database').fill(connectionConfig.database);
+    await page.locator('#conn-user').fill(connectionConfig.user);
+    await page.locator('#conn-password').fill(connectionConfig.password);
+    await page.locator('#conn-schema').fill(connectionConfig.schema);
+    await page.locator('#conn-profile-name').fill('production-db');
+    await page.locator('#conn-save-profile').click();
 
     // Accept the delete confirmation dialog.
     page.on('dialog', (dialog) => dialog.accept());
 
     // Select and delete the profile.
-    await page.getByLabel('Saved connection profile').selectOption('production-db');
-    await page.getByRole('button', { name: /Delete selected profile/ }).click();
+    await page.locator('#conn-profile').selectOption('production-db');
+    await page.locator('#conn-delete-profile').click();
 
     // The profile must no longer appear in the selector.
-    const profileSelect = page.getByLabel('Saved connection profile');
+    const profileSelect = page.locator('#conn-profile');
     await expect(profileSelect).not.toContainText('production-db');
 
     // Screenshot after deleting the profile.
