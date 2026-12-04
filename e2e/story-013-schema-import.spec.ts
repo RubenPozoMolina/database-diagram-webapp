@@ -86,7 +86,7 @@ test.describe('STORY-013: Import PostgreSQL Schema', () => {
     await expect(page.locator('#conn-database')).toBeVisible();
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
 
     // --- Fill in connection form ---
     await page.locator('#conn-host').fill('localhost');
@@ -96,7 +96,7 @@ test.describe('STORY-013: Import PostgreSQL Schema', () => {
     await page.locator('#conn-password').fill('s3cret');
 
     // --- Click Connect ---
-    await page.getByRole('button', { name: 'Connect' }).click();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
     // --- Wait for connection to be processed ---
     await page.waitForTimeout(3000);

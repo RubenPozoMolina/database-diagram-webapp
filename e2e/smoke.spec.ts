@@ -210,6 +210,10 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
 });
 
 test.describe('FR-16: multi-select, align and auto-arrange', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+  });
+
   async function addTwoTables(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: /add a new table/i }).click();
     await page.getByLabel('Table name').fill('users');
