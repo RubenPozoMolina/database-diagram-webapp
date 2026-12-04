@@ -15,7 +15,7 @@ test.describe('Connection form - test-connection endpoint integration', () => {
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
     await expect(
-      page.getByRole('button', { name: 'Connect' }),
+      page.getByRole('button', { name: 'Connect', exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: 'qa-artifacts/TASK-053-connection-form-visible.png',
@@ -47,7 +47,7 @@ test.describe('Connection form - test-connection endpoint integration', () => {
 
     await fillConnectionForm(page);
 
-    await page.getByRole('button', { name: 'Connect' }).click();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
     const status = page.locator('#connection-status');
     await expect(status).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('Connection form - test-connection endpoint integration', () => {
     await page.locator('#conn-user').fill('app_user');
     await page.locator('#conn-password').fill('wrong-password');
 
-    await page.getByRole('button', { name: 'Connect' }).click();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
     const status = page.locator('#connection-status');
     await expect(status).toBeVisible();
@@ -97,7 +97,7 @@ test.describe('Connection form - test-connection endpoint integration', () => {
     await page.locator('#conn-user').fill('app_user');
     await page.locator('#conn-password').fill('s3cret');
 
-    await page.getByRole('button', { name: 'Connect' }).click();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
     const status = page.locator('#connection-status');
     await expect(status).toBeVisible();
