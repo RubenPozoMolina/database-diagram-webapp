@@ -85,9 +85,6 @@ services:
     tmpfs:
       - /tmp
       - /artifacts
-      # Fresh tmpfs shadows the host node_modules so npm ci installs into a
-      # clean, empty directory instead of fighting the host's node_modules bind mount.
-      - /work/node_modules
     working_dir: /work
     # Match playwright.config.ts CI setting (--workers=1) to avoid parallel
     # execution flakiness; do not override it from compose.
@@ -110,8 +107,6 @@ services:
       - .:/work:rw
     tmpfs:
       - /tmp
-      # Fresh tmpfs shadows the host node_modules so npm ci installs cleanly.
-      - /work/node_modules
     working_dir: /work
     command: sh -c "npm ci --ignore-scripts && npx vitest run src/__tests__/performance.test.tsx"
 
