@@ -75,9 +75,9 @@ test.describe('Keyboard navigation for core flows', () => {
     // Auto Arrange, New Diagram, Export, Copy to clipboard, Import;
     // Undo/Redo are disabled initially and skipped by Tab) to reach the
     // connection form fields.
-    await tabNTimes(page, 11);
+    await tabNTimes(page, 12);
 
-    // 11th Tab: Host field
+    // 13th Tab: Host field (12th Tab lands on the connection form's profile select)
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
     await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
