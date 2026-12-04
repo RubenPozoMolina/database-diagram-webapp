@@ -61,17 +61,21 @@ test.describe('Keyboard navigation for core flows', () => {
     await expect(page.locator('.export-button:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
+    await expect(page.locator('.copy-button:focus-visible')).toBeVisible();
+
+    await tabNTimes(page, 1);
     await expect(page.locator('.import-button:focus-visible')).toBeVisible();
   });
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab past all header buttons (10 focusable buttons: Add Table,
-    // Add Relationship, Select All, Align Left, Align Right, Align Center,
-    // Auto Arrange, New Diagram, Export, Import; Undo/Redo are disabled
-    // initially and skipped by Tab) to reach the connection form fields.
-    await tabNTimes(page, 10);
+    // Tab past all header buttons (11 focusable buttons: Add Table,
+    // Add Relationship, Select All, Align Left, Align Center, Align Right,
+    // Auto Arrange, New Diagram, Export, Copy to clipboard, Import;
+    // Undo/Redo are disabled initially and skipped by Tab) to reach the
+    // connection form fields.
+    await tabNTimes(page, 11);
 
     // 11th Tab: Host field
     await page.keyboard.press('Tab');

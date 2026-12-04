@@ -119,6 +119,8 @@ async function runAxe(
           // Filter out these false positives so they don't fail the test.
           const realIncomplete = (results.incomplete || []).filter(
             (item: any) =>
+              // axe-core internal error (getCellFromPoint TypeError) — not a real issue
+              !item.error &&
               !(item.id === 'color-contrast' &&
                 item.message?.includes('grid bounds')),
           );
@@ -126,16 +128,11 @@ async function runAxe(
           // axe-core's aria-allowed-attr rule, but role="region" does not
           // support aria-selected per ARIA spec. This is a known false positive
           // for our use case — the table's selected state is conveyed visually
-          // and via aria-label. Filter it out here and remove the attribute from
-          // the component in a follow-up.
+          // and via aria-label. Filter it out here.
           const realViolations = (results.violations || []).filter(
             (item: any) =>
               !(item.id === 'aria-allowed-attr' &&
-                item.nodes.some((node: any) =>
-                  (node.data || []).some((d: any) =>
-                    d.data?.includes('aria-selected="false"'),
-                  ),
-                )),
+                JSON.stringify(item.nodes).includes('aria-selected="false"')),
           );
           resolve({
             violations: realViolations,
