@@ -46,10 +46,10 @@ test.describe('Keyboard navigation for core flows', () => {
     await expect(page.locator('[aria-label="Align selected tables to the left"]:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
-    await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
-    await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
 
     await tabNTimes(page, 1);
     await expect(page.locator('.auto-arrange-button:focus-visible')).toBeVisible();
