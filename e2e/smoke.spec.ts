@@ -210,6 +210,10 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
 });
 
 test.describe('FR-16: multi-select, align and auto-arrange', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+  });
+
   async function addTwoTables(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: /add a new table/i }).click();
     await page.getByLabel('Table name').fill('users');
@@ -299,7 +303,7 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
     await expect(page.locator('#conn-profile')).toBeVisible();
     await expect(page.locator('#conn-apply-profile')).toBeVisible();
     await expect(page.locator('#conn-delete-profile')).toBeVisible();
