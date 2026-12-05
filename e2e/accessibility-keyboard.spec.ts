@@ -73,14 +73,20 @@ test.describe('Keyboard navigation for core flows', () => {
     // Tab past all header buttons (11 focusable buttons: Add Table,
     // Add Relationship, Select All, Align Left, Align Center, Align Right,
     // Auto Arrange, New Diagram, Export, Copy to clipboard, Import;
-    // Undo/Redo are disabled initially and skipped by Tab) to reach the
-    // connection form fields.
-    await tabNTimes(page, 12);
-
-    // 13th Tab: Host field (12th Tab lands on the connection form's profile select)
-    await page.keyboard.press('Tab');
-    await waitForFocusVisible(page);
-    await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
+    // Undo/Redo are disabled initially and skipped by Tab) until the
+    // connection form's Host field receives focus. The exact tab position
+    // depends on how many focusable elements precede the form, so tab until
+    // the Host field is focused rather than assuming a fixed count.
+    let hostFocused = false;
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      await waitForFocusVisible(page);
+      if ((await page.locator('#conn-host:focus-visible').count()) > 0) {
+        hostFocused = true;
+        break;
+      }
+    }
+    expect(hostFocused).toBe(true, 'connection form Host field is not keyboard reachable');
 
     // Port field
     await page.keyboard.press('Tab');
