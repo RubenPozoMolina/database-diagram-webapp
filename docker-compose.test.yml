@@ -61,7 +61,10 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.49.1-noble
-    user: "0:0"
+    # Run as the host user to avoid root-owned files (test-results/, artifacts)
+    # on bind-mounted volumes. Set HOST_UID/HOST_GID in the environment or .env;
+    # defaults to 0:0 if unset (matches previous behaviour when not set).
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     depends_on:
       app:
         condition: service_healthy
@@ -73,6 +76,8 @@ services:
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
       - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - HOST_UID
+      - HOST_GID
     networks:
       - qa-st001-network
     volumes:
@@ -80,29 +85,28 @@ services:
     tmpfs:
       - /tmp
       - /artifacts
-      # Fresh tmpfs shadows the host node_modules so npm ci installs into a
-      # clean, empty directory owned by root instead of fighting the host's
-      # node_modules bind mount.
-      - /work/node_modules
     working_dir: /work
-    command: sh -c "npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=3"
+    # Match playwright.config.ts CI setting (--workers=1) to avoid parallel
+    # execution flakiness; do not override it from compose.
+    command: sh -c "npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=1"
 
   perf-tests:
     build:
       context: .
       dockerfile: Dockerfile.test
-    user: "0:0"
+    # Run as the host user to avoid root-owned files on bind-mounted volumes.
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     environment:
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
+      - HOST_UID
+      - HOST_GID
     networks:
       - qa-st001-network
     volumes:
       - .:/work:rw
     tmpfs:
       - /tmp
-      # Fresh tmpfs shadows the host node_modules so npm ci installs cleanly.
-      - /work/node_modules
     working_dir: /work
     command: sh -c "npm ci --ignore-scripts && npx vitest run src/__tests__/performance.test.tsx"
 
