@@ -264,10 +264,13 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     const ordersBox = await page.getByRole('region', { name: 'Table orders' }).boundingBox();
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
-    // 2 tables, 2 cols: users at (100,100), orders at (360,100)
-    expect(usersBox!.x).toBeCloseTo(100, -1);
+    // 2 tables, 2 cols: users at col 0, orders at col 1.
+    // The canvas wrapper is centered horizontally (1280px viewport vs 1200px
+    // wrapper min-width → +40px offset), so table screen positions are
+    // shifted by 40px from their table.x values.
+    expect(usersBox!.x).toBeCloseTo(140, -1);
     expect(usersBox!.y).toBeCloseTo(100, -1);
-    expect(ordersBox!.x).toBeCloseTo(360, -1);
+    expect(ordersBox!.x).toBeCloseTo(400, -1);
     expect(ordersBox!.y).toBeCloseTo(100, -1);
   });
 });
@@ -303,7 +306,7 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Connect/, exact: true })).toBeVisible();
     await expect(page.locator('#conn-profile')).toBeVisible();
     await expect(page.locator('#conn-apply-profile')).toBeVisible();
     await expect(page.locator('#conn-delete-profile')).toBeVisible();

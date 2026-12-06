@@ -26,7 +26,7 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
     await page.locator('#conn-password').fill('s3cret');
 
     // Click Connect
-    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: /Connect/, exact: true }).click();
 
     // Wait for connected status
     await expect(

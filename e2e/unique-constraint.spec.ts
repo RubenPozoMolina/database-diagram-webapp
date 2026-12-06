@@ -41,7 +41,7 @@ test.describe('Unique Constraint UI', () => {
     await emailCheckbox.click();
 
     // Save
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await table.getByRole('button', { name: 'Save', exact: true }).click();
 
     // Verify UQ badge is shown on the table
     await expect(page.getByText('UQ')).toBeVisible();
@@ -87,7 +87,7 @@ test.describe('Unique Constraint UI', () => {
     await checkbox1.click();
     await checkbox2.click();
 
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await table.getByRole('button', { name: 'Save', exact: true }).click();
 
     // Verify UQ badge is shown
     await expect(page.getByText('UQ')).toBeVisible();
@@ -115,7 +115,7 @@ test.describe('Unique Constraint UI', () => {
     await page
       .getByRole('checkbox', { name: 'Include email in unique constraint' })
       .click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await table.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('UQ')).toBeVisible();
 

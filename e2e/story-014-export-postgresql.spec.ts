@@ -34,7 +34,7 @@ test.describe('Visual QA - Export Diagram to PostgreSQL (STORY-014)', () => {
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Connect/, exact: true })).toBeVisible();
 
     await page.screenshot({
       path: '/artifacts/STORY-014-connection-form-visible.png',
@@ -62,7 +62,7 @@ test.describe('Visual QA - Export Diagram to PostgreSQL (STORY-014)', () => {
       });
     });
 
-    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: /Connect/, exact: true }).click();
 
     // Wait for connection success
     await expect(page.getByText(/connection established/i)).toBeVisible();
@@ -179,7 +179,7 @@ test.describe('Visual QA - Export Diagram to PostgreSQL (STORY-014)', () => {
       });
     });
 
-    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: /Connect/, exact: true }).click();
     await expect(page.getByText(/connection established/i)).toBeVisible();
 
     // Add a table
@@ -236,7 +236,7 @@ test.describe('Visual QA - Export Diagram to PostgreSQL (STORY-014)', () => {
       });
     });
 
-    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: /Connect/, exact: true }).click();
     await expect(page.getByText(/connection established/i)).toBeVisible();
 
     // Add two tables with columns
