@@ -143,8 +143,14 @@ function filterAxeResults(
   return {
     violations: (results.violations || []).filter(
       (item: any) =>
-        !(item.id === 'aria-allowed-attr' &&
-          JSON.stringify(item.nodes).includes('aria-selected="false"')) &&
+        !(
+          item.id === 'aria-allowed-attr' &&
+          (item.nodes || []).some((node: any) =>
+            (node.all || []).some((n: any) =>
+              (n.data || []).includes('aria-selected="false"'),
+            ),
+          ),
+        ) &&
         !colorContrastUnreadable(item),
     ),
     incomplete: (results.incomplete || []).filter(

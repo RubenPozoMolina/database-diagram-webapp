@@ -112,7 +112,8 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
   test('sends the selected schema to the backend when importing', async ({
     page,
   }) => {
-    // Mock both endpoints before connecting
+    // Mock the test-connection endpoint so we can reach the connected state.
+    // (connectToDatabase re-mocks this endpoint internally.)
     await page.route(testConnectionRoute, async (route) => {
       await route.fulfill({
         status: 200,
@@ -121,6 +122,11 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
       });
     });
 
+    await connectToDatabase(page);
+
+    // Mock the read-schema endpoint AFTER connectToDatabase, because
+    // connectToDatabase re-registers route handlers which can clear
+    // previously registered page.route() mocks.
     await page.route(readSchemaRoute, async (route) => {
       const body = (await route.request().postDataJSON()) as Record<
         string,
@@ -171,8 +177,6 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
         }),
       });
     });
-
-    await connectToDatabase(page);
 
     // Click Import Schema
     await page.getByRole('button', { name: /Import PostgreSQL schema/i }).click();
