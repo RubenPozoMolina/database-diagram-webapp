@@ -210,6 +210,10 @@ test.describe('Smoke test: application startup and core features (TASK-072)', ()
 });
 
 test.describe('FR-16: multi-select, align and auto-arrange', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+  });
+
   async function addTwoTables(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: /add a new table/i }).click();
     await page.getByLabel('Table name').fill('users');
@@ -256,15 +260,26 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
       .getByRole('button', { name: /Auto-arrange selected tables in a grid/i })
       .click();
     await page.waitForTimeout(300);
+    const wrapperBox = await page.locator('.diagram-canvas-wrapper').boundingBox();
     const usersBox = await page.getByRole('region', { name: 'Table users' }).boundingBox();
     const ordersBox = await page.getByRole('region', { name: 'Table orders' }).boundingBox();
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
-    // 2 tables, 2 cols: users at (100,100), orders at (360,100)
-    expect(usersBox!.x).toBeCloseTo(100, -1);
-    expect(usersBox!.y).toBeCloseTo(100, -1);
-    expect(ordersBox!.x).toBeCloseTo(360, -1);
-    expect(ordersBox!.y).toBeCloseTo(100, -1);
+    expect(wrapperBox).toBeTruthy();
+    // 2 tables, 2 cols: users at col 0, orders at col 1.
+    // Measure table positions relative to the canvas wrapper so the result is
+    // independent of any layout offset (header, connection panel, flex centering).
+    // autoArrangeTables uses startX=100, startY=100 as logical coordinates relative
+    // to the wrapper; the previous viewport-relative assertion picked up a ~40px
+    // horizontal offset from justify-content: center on .diagram-canvas-container.
+    expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);
+    expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);
+    expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
+    // Relative positions (auto-arrange contract kept from trunk): same row,
+    // orders placed 260px to the right of users (360 - 100 = 260).
+    expect(usersBox!.y).toBeCloseTo(ordersBox!.y, -1);
+    expect(ordersBox!.x).toBeCloseTo(usersBox!.x + 260, -1);
   });
 });
 
@@ -299,7 +314,7 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
     await expect(page.locator('#conn-profile')).toBeVisible();
     await expect(page.locator('#conn-apply-profile')).toBeVisible();
     await expect(page.locator('#conn-delete-profile')).toBeVisible();

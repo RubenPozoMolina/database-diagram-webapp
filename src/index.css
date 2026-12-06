@@ -73,7 +73,6 @@ body {
   border: 1px solid var(--color.border, var(--color-border));
   display: flex;
   align-items: center;
-  justify-content: center;
   outline: none;
 }
 
@@ -775,6 +774,8 @@ button.add-constraint:focus-visible {
 
 /* Connection form panel. */
 .connection-panel {
+  position: relative;
+  z-index: 1;
   width: max-content;
   min-width: 260px;
   max-width: 100%;
