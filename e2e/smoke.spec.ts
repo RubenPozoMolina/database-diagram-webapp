@@ -276,6 +276,10 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
     expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);
     expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
+    // Relative positions (auto-arrange contract kept from trunk): same row,
+    // orders placed 260px to the right of users (360 - 100 = 260).
+    expect(usersBox!.y).toBeCloseTo(ordersBox!.y, -1);
+    expect(ordersBox!.x).toBeCloseTo(usersBox!.x + 260, -1);
   });
 });
 

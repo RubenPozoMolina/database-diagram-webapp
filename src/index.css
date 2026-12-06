@@ -774,6 +774,8 @@ button.add-constraint:focus-visible {
 
 /* Connection form panel. */
 .connection-panel {
+  position: relative;
+  z-index: 1;
   width: max-content;
   min-width: 260px;
   max-width: 100%;

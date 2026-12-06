@@ -112,7 +112,10 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
   test('sends the selected schema to the backend when importing', async ({
     page,
   }) => {
-    // Mock both endpoints before connecting
+    // Mock both endpoints before connecting (matches the working pattern in
+    // the other tests of this file: lines 201, 255, 300). connectToDatabase()
+    // re-registers route handlers internally, so the read-schema mock must be
+    // in place before connectToDatabase() runs.
     await page.route(testConnectionRoute, async (route) => {
       await route.fulfill({
         status: 200,
@@ -233,11 +236,12 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
     const customInput = page.getByLabel('Custom schema name');
     await customInput.fill('my_custom_schema');
 
-    // Click Import Schema
+    // Click Import Schema and wait for the read-schema response.
+    // Set up the response waiter before the click to avoid a race
+    // where the request is made before waitForResponse is registered.
+    const responsePromise = page.waitForResponse(readSchemaRoute);
     await page.getByRole('button', { name: /Import PostgreSQL schema/i }).click();
-
-    // Wait for the response and verify the custom schema in the request
-    const response = await page.waitForResponse(readSchemaRoute);
+    const response = await responsePromise;
     const request = response.request();
     const postData = request.postDataJSON() as Record<string, unknown>;
     expect(postData.schema).toBe('my_custom_schema');
