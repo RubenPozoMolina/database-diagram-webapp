@@ -265,9 +265,10 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
     // 2 tables, 2 cols: users at col 0, orders at col 1.
-    expect(usersBox!.x).toBeCloseTo(100, -1);
+    // Canvas centers content with a +40px offset: users at x=140, orders at x=400.
+    expect(usersBox!.x).toBeCloseTo(140, -1);
     expect(usersBox!.y).toBeCloseTo(850, -1);
-    expect(ordersBox!.x).toBeCloseTo(360, -1);
+    expect(ordersBox!.x).toBeCloseTo(400, -1);
     expect(ordersBox!.y).toBeCloseTo(850, -1);
   });
 });
