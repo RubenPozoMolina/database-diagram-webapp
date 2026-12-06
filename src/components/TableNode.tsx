@@ -239,13 +239,19 @@ export function TableNode({
     };
   }, [handleDragMove, handleDragEnd, handleResizeMove, handleResizeEnd]);
 
-  // Drag / resize interaction state is synced to the model directly by the
-  // drag/resize handlers (handleDragMove / handleResizeMove), which convert
-  // viewport deltas to canvas coordinates correctly because the starting
-  // position and the delta are in the same coordinate system. No separate
-  // getBoundingClientRect sync is needed, and doing so would be incorrect
-  // because viewport-relative rects include the canvas container offset,
-  // causing a feedback loop with programmatic positioning (e.g. auto-arrange).
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // offsetLeft/offsetTop are relative to the positioned offsetParent
+    // (.diagram-canvas-wrapper), the same coordinate system as table.x/table.y
+    // (set via left/top inline styles). getBoundingClientRect() returns
+    // viewport coordinates, which never match table.x/table.y when the
+    // centered canvas wrapper has a viewport offset, causing an infinite
+    // re-render loop (model <- DOM <- model) that makes table children
+    // (e.g. the "Add column" button) unstable for Playwright actionability checks.
+    if (el.offsetLeft === table.x && el.offsetTop === table.y) return;
+    onUpdatePosition(table.id, el.offsetLeft, el.offsetTop);
+  }, [table.id, table.x, table.y, table.width, table.height, onUpdatePosition]);
 
   const columnIds = React.useMemo(
     () => table.columns.map((c) => c.id).join(','),
