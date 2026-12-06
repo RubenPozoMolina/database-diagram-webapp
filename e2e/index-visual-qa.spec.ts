@@ -24,7 +24,7 @@ test.describe('Visual QA - Index data model (TASK-020)', () => {
     await table.getByRole('button', { name: /add a new index to this table/i }).click();
     await page.getByPlaceholder('Index name').fill(indexName);
     await page.selectOption('select[aria-label="Column to index"]', columnName);
-    await table.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('.save-index').click();
   }
 
   test('adds a single-column index, shows IX badge and index list entry', async ({
@@ -64,7 +64,7 @@ test.describe('Visual QA - Index data model (TASK-020)', () => {
     await page.getByRole('button', { name: /Edit index idx_id/i }).click();
     await page.getByPlaceholder('Index name').fill('idx_user_id');
     await page.selectOption('select[aria-label="Column to index"]', 'email');
-    await table.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('.save-index').click();
 
     // Verify updated name and column
     await expect(page.getByText('idx_user_id')).toBeVisible();
