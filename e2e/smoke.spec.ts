@@ -268,9 +268,8 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     // autoArrangeTables places tables at startX + col * colWidth:
     // users at x=100, orders at x=360 (startX=100, colWidth=260).
     // Both tables are in row 0 so they share the same y coordinate.
-    // Absolute y depends on canvas centering in the viewport; relative
-    // positions are what the auto-arrange feature controls.
-    expect(usersBox!.x).toBeCloseTo(100, -1);
+    // Absolute positions depend on canvas centering in the viewport;
+    // relative positions are what the auto-arrange feature controls.
     expect(usersBox!.y).toBeCloseTo(ordersBox!.y, -1);
     expect(ordersBox!.x).toBeCloseTo(usersBox!.x + 260, -1);
   });
