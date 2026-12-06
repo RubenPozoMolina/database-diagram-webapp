@@ -265,8 +265,10 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
     // 2 tables, 2 cols: users at col 0, orders at col 1.
-    // The canvas wrapper now aligns to the container's top-left (no flex centering
-    // offset), so table screen positions match their table.x / table.y values.
+    // The canvas wrapper is horizontally aligned to the container's left edge
+    // (justify-content: center removed), so table screen x positions match their
+    // table.x values (no more +40px flex centering offset). Vertical centering
+    // is preserved, so y stays near 100.
     expect(usersBox!.x).toBeCloseTo(100, -1);
     expect(usersBox!.y).toBeCloseTo(100, -1);
     expect(ordersBox!.x).toBeCloseTo(400, -1);
