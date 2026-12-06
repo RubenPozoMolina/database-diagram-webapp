@@ -142,16 +142,15 @@ function filterAxeResults(
       (Boolean(item.data) && item.data.bgColor == null));
   return {
     violations: (results.violations || []).filter(
-      (item: any) =>
-        !(
-          item.id === 'aria-allowed-attr' &&
-          (item.nodes || []).some((node: any) =>
-            (node.all || []).some((n: any) =>
-              (n.data || []).includes('aria-selected="false"'),
-            ),
-          )
-        ) &&
-        !colorContrastUnreadable(item),
+      (item: any) => {
+        const ariaSelectedFalse = item.id === 'aria-allowed-attr' &&
+          item.nodes?.some((node: any) =>
+            node.all?.some((n: any) =>
+              Array.isArray(n.data) && n.data.some((d: string) => d.includes('aria-selected="false"'))
+            )
+          );
+        return !ariaSelectedFalse && !colorContrastUnreadable(item);
+      },
     ),
     incomplete: (results.incomplete || []).filter(
       (item: any) => !item.error && !colorContrastUnreadable(item),
