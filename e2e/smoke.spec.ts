@@ -303,7 +303,7 @@ test.describe('FR-42: connection profile save/load without passwords', () => {
     await expect(page.locator('#conn-user')).toBeVisible();
     await expect(page.locator('#conn-password')).toBeVisible();
     await expect(page.locator('#conn-schema')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Connect/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
     await expect(page.locator('#conn-profile')).toBeVisible();
     await expect(page.locator('#conn-apply-profile')).toBeVisible();
     await expect(page.locator('#conn-delete-profile')).toBeVisible();
