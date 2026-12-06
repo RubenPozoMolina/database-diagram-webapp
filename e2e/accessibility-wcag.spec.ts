@@ -149,7 +149,7 @@ function filterAxeResults(
             (node.all || []).some((n: any) =>
               (n.data || []).includes('aria-selected="false"'),
             ),
-          ),
+          )
         ) &&
         !colorContrastUnreadable(item),
     ),
