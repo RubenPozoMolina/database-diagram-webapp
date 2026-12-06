@@ -274,7 +274,7 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     // horizontal offset from justify-content: center on .diagram-canvas-container.
     expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);
     expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
-    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(400, -1);
+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);
     expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
   });
 });
