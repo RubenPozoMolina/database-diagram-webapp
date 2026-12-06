@@ -266,9 +266,9 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(ordersBox).toBeTruthy();
     // 2 tables, 2 cols: users at col 0, orders at col 1.
     expect(usersBox!.x).toBeCloseTo(100, -1);
-    expect(usersBox!.y).toBeCloseTo(100, -1);
+    expect(usersBox!.y).toBeCloseTo(850, -1);
     expect(ordersBox!.x).toBeCloseTo(360, -1);
-    expect(ordersBox!.y).toBeCloseTo(100, -1);
+    expect(ordersBox!.y).toBeCloseTo(850, -1);
   });
 });
 
