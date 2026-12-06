@@ -265,14 +265,14 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
     // 2 tables, 2 cols: users at col 0, orders at col 1.
-    // On desktop, #app uses justify-content: flex-start with padding: 1rem
-    // (not centering), so table screen positions match their logical x values.
-    // autoArrangeTables places users at x=100 and orders at x=360
-    // (startX=100, colWidth=260).
+    // autoArrangeTables places tables at startX + col * colWidth:
+    // users at x=100, orders at x=360 (startX=100, colWidth=260).
+    // Both tables are in row 0 so they share the same y coordinate.
+    // Absolute y depends on canvas centering in the viewport; relative
+    // positions are what the auto-arrange feature controls.
     expect(usersBox!.x).toBeCloseTo(100, -1);
-    expect(usersBox!.y).toBeCloseTo(100, -1);
-    expect(ordersBox!.x).toBeCloseTo(360, -1);
-    expect(ordersBox!.y).toBeCloseTo(100, -1);
+    expect(usersBox!.y).toBeCloseTo(ordersBox!.y, -1);
+    expect(ordersBox!.x).toBeCloseTo(usersBox!.x + 260, -1);
   });
 });
 
