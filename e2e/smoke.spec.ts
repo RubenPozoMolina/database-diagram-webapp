@@ -260,19 +260,22 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
       .getByRole('button', { name: /Auto-arrange selected tables in a grid/i })
       .click();
     await page.waitForTimeout(300);
+    const wrapperBox = await page.locator('.diagram-canvas-wrapper').boundingBox();
     const usersBox = await page.getByRole('region', { name: 'Table users' }).boundingBox();
     const ordersBox = await page.getByRole('region', { name: 'Table orders' }).boundingBox();
     expect(usersBox).toBeTruthy();
     expect(ordersBox).toBeTruthy();
+    expect(wrapperBox).toBeTruthy();
     // 2 tables, 2 cols: users at col 0, orders at col 1.
-    // The canvas wrapper is horizontally aligned to the container's left edge
-    // (justify-content: center removed), so table screen x positions match their
-    // table.x values (no more +40px flex centering offset). Vertical centering
-    // is preserved, so y stays near 100.
-    expect(usersBox!.x).toBeCloseTo(100, -1);
-    expect(usersBox!.y).toBeCloseTo(100, -1);
-    expect(ordersBox!.x).toBeCloseTo(400, -1);
-    expect(ordersBox!.y).toBeCloseTo(100, -1);
+    // Measure table positions relative to the canvas wrapper so the result is
+    // independent of any layout offset (header, connection panel, flex centering).
+    // autoArrangeTables uses startX=100, startY=100 as logical coordinates relative
+    // to the wrapper; the previous viewport-relative assertion picked up a ~40px
+    // horizontal offset from justify-content: center on .diagram-canvas-container.
+    expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);
+    expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(400, -1);
+    expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);
   });
 });
 
