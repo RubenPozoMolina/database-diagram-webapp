@@ -242,17 +242,15 @@ export function TableNode({
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    // Only sync DOM position to the model when it differs. In jsdom
-    // getBoundingClientRect returns all zeros, which would incorrectly
-    // override the model position (e.g. a table at x=100,y=100 would be moved
-    // to 0,0 and pollute the undo history). Skip when the rect matches the
-    // model position, or when the rect is at the origin but the model is not.
-    if (rect.left === table.x && rect.top === table.y) return;
-    if (rect.left === 0 && rect.top === 0 && (table.x !== 0 || table.y !== 0)) {
-      return;
-    }
-    onUpdatePosition(table.id, rect.left, rect.top);
+    // offsetLeft/offsetTop are relative to the positioned offsetParent
+    // (.diagram-canvas-wrapper), the same coordinate system as table.x/table.y
+    // (set via left/top inline styles). getBoundingClientRect() returns
+    // viewport coordinates, which never match table.x/table.y when the
+    // centered canvas wrapper has a viewport offset, causing an infinite
+    // re-render loop (model <- DOM <- model) that makes table children
+    // (e.g. the "Add column" button) unstable for Playwright actionability checks.
+    if (el.offsetLeft === table.x && el.offsetTop === table.y) return;
+    onUpdatePosition(table.id, el.offsetLeft, el.offsetTop);
   }, [table.id, table.x, table.y, table.width, table.height, onUpdatePosition]);
 
   const columnIds = React.useMemo(
