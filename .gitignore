@@ -1,6 +1,8 @@
 tasks/
 prd.md
 node_modules/
+__debug_*.test.ts
+__debug_*.test.tsx
 *.log
 *.pid
 *.deb
