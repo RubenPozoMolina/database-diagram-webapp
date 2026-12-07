@@ -76,6 +76,8 @@ services:
       - HOME=/tmp
       - npm_config_cache=/tmp/.npm
       - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - TEST_RESULTS_DIR=/tmp/test-results
+      - ARTIFACTS_DIR=/artifacts
       - HOST_UID
       - HOST_GID
     networks:
@@ -85,6 +87,7 @@ services:
     tmpfs:
       - /tmp
       - /artifacts
+      - /work/test-results
     working_dir: /work
     # Match playwright.config.ts CI setting (--workers=1) to avoid parallel
     # execution flakiness; do not override it from compose.

@@ -6,7 +6,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [['dot']] : [['html', { outputFolder: 'qa-artifacts/playwright-report' }]],
+  reporter: process.env.CI ? [['dot']] : [['html', { outputFolder: process.env.ARTIFACTS_DIR || 'qa-artifacts/playwright-report' }]],
+  outputDir: process.env.TEST_RESULTS_DIR || './test-results',
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:8080',
     trace: 'on-first-retry',
