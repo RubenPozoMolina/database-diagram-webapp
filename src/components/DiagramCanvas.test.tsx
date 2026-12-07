@@ -605,11 +605,12 @@ describe('DiagramCanvas', () => {
     // Both tables are rendered.
     expect(screen.getByText('users')).toBeInTheDocument();
     expect(screen.getByText('orders')).toBeInTheDocument();
-    // The selected table (table-1 / users) has aria-selected=true.
+    // The selected table (table-1 / users) has a selected border.
     const usersRegion = screen.getByRole('region', { name: 'Table users' });
-    expect(usersRegion).toHaveAttribute('aria-selected', 'true');
+    expect(usersRegion).toHaveStyle({ border: '3px solid #0066cc' });
+    // The unselected table (table-2 / orders) has no selected border.
     const ordersRegion = screen.getByRole('region', { name: 'Table orders' });
-    expect(ordersRegion).toHaveAttribute('aria-selected', 'false');
+    expect(ordersRegion).not.toHaveStyle({ border: '3px solid #0066cc' });
   });
 
   it('calls onTableSelect when a table is clicked', () => {
