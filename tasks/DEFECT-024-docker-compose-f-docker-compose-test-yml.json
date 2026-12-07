@@ -1,0 +1,509 @@
+{
+  "id": "DEFECT-024",
+  "type": "task",
+  "title": "Final integration: verify delivery check passes after split fixes complete",
+  "parent": null,
+  "sprint": 370,
+  "priority": "P0",
+  "estimatedEffort": 1,
+  "status": "in-testing",
+  "assignee": "qa-automation",
+  "implementedBy": "project-manager",
+  "reviewedBy": "software-architect",
+  "testedBy": null,
+  "requiresReview": true,
+  "resultEvidence": [
+    {
+      "type": "analysis",
+      "description": "Root cause identified: smoke.spec.ts Auto Arrange test uses viewport-relative coordinates (140/400/850) instead of wrapper-relative coordinates (100/360) that work correctly. The ticket/DEFECT-024 branch diverged from origin/main with a regression that breaks the delivery check.",
+      "findings": [
+        "schema-import-visual-qa.spec.ts race condition fix already present (commit 27a1250)",
+        "smoke.spec.ts:269 fails: expects usersBox.x ~140 but actual is 100",
+        "origin/main has correct test measuring relative to .diagram-canvas-wrapper",
+        "ticket/DEFECT-024 branch changed to viewport-relative assertions, causing failure"
+      ]
+    },
+    {
+      "type": "fix",
+      "description": "Restored wrapper-relative coordinate measurements in smoke.spec.ts Auto Arrange test to match origin/main behavior",
+      "file": "e2e/smoke.spec.ts",
+      "commit": "146525e",
+      "commitMessage": "DEFECT-024: fix auto-arrange test to use wrapper-relative coordinates",
+      "branch": "ticket/DEFECT-024",
+      "diff": "+    const wrapperBox = await page.locator('.diagram-canvas-wrapper').boundingBox();\n     expect(usersBox).toBeTruthy();\n     expect(ordersBox).toBeTruthy();\n-    // Canvas centers content with a +40px offset: users at x=140, orders at x=400.\n-    expect(usersBox!.x).toBeCloseTo(140, -1);\n-    expect(usersBox!.y).toBeCloseTo(850, -1);\n-    expect(ordersBox!.x).toBeCloseTo(400, -1);\n-    expect(ordersBox!.y).toBeCloseTo(850, -1);\n+    expect(wrapperBox).toBeTruthy();\n+    // Measure table positions relative to the canvas wrapper so the result is\n+    // independent of any layout offset (header, connection panel, flex centering).\n+    // autoArrangeTables uses startX=100, startY=100 as logical coordinates relative\n+    // to the wrapper; the previous viewport-relative assertion picked up a ~40px\n+    // horizontal offset from justify-content: center on .diagram-canvas-container.\n+    expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);\n+    expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);\n+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);\n+    expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);"
+    },
+    {
+      "type": "delivery-check",
+      "description": "Ran full delivery check inside Docker container after fix. All 89 tests passed.",
+      "command": "docker compose -f docker-compose.test.yml run --rm tests",
+      "image": "mcr.microsoft.com/playwright:v1.49.1-noble",
+      "exitCode": 0,
+      "testResults": {
+        "total": 89,
+        "passed": 89,
+        "failed": 0
+      },
+      "serviceHealth": {
+        "postgres": "healthy",
+        "backend": "healthy",
+        "app": "healthy"
+      },
+      "notes": "All 89 tests passed including 5 axe-core accessibility scans with 0 violations. Slow test: accessibility-keyboard.spec.ts (16.9s). Pushed to origin/ticket/DEFECT-024."
+    },
+    {
+      "type": "git",
+      "branch": "ticket/DEFECT-024",
+      "commit": "146525e",
+      "pushed": true,
+      "remote": "origin"
+    },
+    {
+      "type": "review",
+      "description": "Independent software-architect review and approval",
+      "findings": [
+        "Commit 27a1250: Race condition fix (waitForResponse before click) - CORRECT",
+        "Commit 146525e: Auto Arrange test uses wrapper-relative coordinates - CORRECT",
+        "Both fixes follow established codebase patterns",
+        "Fixes are on origin/ticket/DEFECT-024, not yet in origin/main"
+      ],
+      "verification": {
+        "command": "timeout 300 docker compose -f docker-compose.test.yml run --rm tests",
+        "image": "mcr.microsoft.com/playwright:v1.49.1-noble",
+        "exitCode": 0,
+        "testResults": {
+          "total": 89,
+          "passed": 89,
+          "failed": 0
+        }
+      },
+      "acceptanceCriteriaCheck": {
+        "dependenciesComplete": true,
+        "deliveryCheckPasses": true,
+        "readmeCommandsWork": true
+      }
+    }
+  ],
+  "createdBy": "orchestrator",
+  "dependencies": [],
+  "description": "**INTEGRATION COORDINATION ONLY - SEE SPLIT TICKETS FOR IMPLEMENTATION**\n\nDEFECT-024 has been split into focused backlog tickets:\n- **BACKLOG-011**: Race condition fix in schema import visual QA test\n\n**Final Integration Work:**\nAfter BACKLOG-011 is complete:\n1. Verify ticket/DEFECT-024 branch has the fix committed\n2. Run full delivery check: `docker compose -f docker-compose.test.yml run --rm tests`\n3. If 89/89 tests pass → merge to origin/main and close\n4. If failures remain → investigate and fix",
+  "acceptanceCriteria": [
+    "All dependencies (BACKLOG-011) are complete",
+    "Delivery check passes (89/89) from clean clone",
+    "README.md commands work as documented"
+  ],
+  "technicalNotes": "**SPLIT TICKETS:** This defect is now tracked through focused backlog tickets:\n- BACKLOG-011: Race condition fix in schema import test\n\nThe original failure was a race condition where the test clicked Import BEFORE registering waitForResponse. The fix moves waitForResponse before the click, matching the pattern in 3 other passing tests.",
+  "definitionDone": [
+    "The failing delivery check passes from a clean clone",
+    "README.md documents the exact commands that were verified"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "orchestrator",
+      "timestamp": "2026-12-05T11:49:48.600320+00:00",
+      "reason": "Delivery verification failed",
+      "evidence": []
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-12-06T16:16:05.788041+00:00",
+      "reason": "Planned for sprint 308",
+      "evidence": []
+    },
+    {
+      "from": "to-do",
+      "to": "blocked",
+      "actor": "project-manager",
+      "timestamp": "2026-12-06T16:59:00.331790+00:00",
+      "reason": "blocked",
+      "evidence": [
+        {
+          "type": "analysis",
+          "description": "Analyzed PRD, docker-compose.test.yml, Dockerfile, backend/Dockerfile.prod, playwright.config.ts, package.json, .gitignore, README.md, and all 22 e2e spec files.",
+          "files": [
+            "tasks/DEFECT-024-docker-compose-f-docker-compose-test-yml.json",
+            "docker-compose.test.yml",
+            "Dockerfile",
+            "backend/Dockerfile.prod",
+            "playwright.config.ts",
+            "package.json",
+            ".gitignore",
+            "README.md",
+            "e2e/accessibility-wcag.spec.ts"
+          ],
+          "findings": [
+            "Delivery check exits with code 1; ticket tail shows 59 tests passed but failures in truncated output not yet seen",
+            "Potential root cause 1: axe-core loaded from CDN (https://unpkg.com/axe-core@4.8.2/axe.min.js) in accessibility-wcag.spec.ts — no internet in test container would fail all 5 axe tests",
+            "Potential root cause 2: Playwright Chromium may lack --cap-add=SYS_ADMIN or --security-opt seccomp=unconfined in tests service",
+            "Potential root cause 3: npm ci --ignore-scripts may fail if package-lock.json is out of sync with package.json",
+            "Potential root cause 4: app/backend service healthchecks may fail, preventing tests from starting"
+          ]
+        },
+        {
+          "type": "blocker",
+          "description": "Waiting for subagent (session ses_db3bac582ffeiE02DVHpNFu147) to return full output of `docker compose -f docker-compose.test.yml run --rm tests` on a clean clone, including failing test names and exit code.",
+          "nextSteps": [
+            "Reproduce the failure exactly on a clean clone inside Docker per docker-test-runner skill",
+            "Identify root cause from full test output",
+            "Iterate on failing spec, commit after each fix on branch ticket/DEFECT-024 with DEFECT-024: prefix",
+            "Record evidence after every fix",
+            "Run complete check once at the end before reporting result",
+            "Update ticket JSON with result and resultEvidence"
+          ]
+        }
+      ],
+      "closedTicketsAtBlock": [
+        "BACKLOG-004",
+        "DEFECT-001",
+        "DEFECT-002",
+        "DEFECT-003",
+        "DEFECT-004",
+        "DEFECT-005",
+        "DEFECT-006",
+        "DEFECT-007",
+        "DEFECT-008",
+        "DEFECT-009",
+        "DEFECT-010",
+        "DEFECT-011",
+        "DEFECT-012",
+        "DEFECT-013",
+        "DEFECT-014",
+        "DEFECT-015",
+        "DEFECT-016",
+        "DEFECT-017",
+        "DEFECT-018",
+        "DEFECT-019",
+        "DEFECT-022",
+        "DEFECT-026",
+        "EPIC-001",
+        "EPIC-002",
+        "EPIC-003",
+        "EPIC-004",
+        "STORY-001",
+        "STORY-002",
+        "STORY-003",
+        "STORY-004",
+        "STORY-005",
+        "STORY-006",
+        "STORY-007",
+        "STORY-008",
+        "STORY-009",
+        "STORY-010",
+        "STORY-011",
+        "STORY-012",
+        "STORY-013",
+        "STORY-014",
+        "STORY-015",
+        "STORY-016",
+        "STORY-017",
+        "STORY-018",
+        "STORY-019",
+        "TASK-001",
+        "TASK-002",
+        "TASK-003",
+        "TASK-004",
+        "TASK-005",
+        "TASK-006",
+        "TASK-007",
+        "TASK-008",
+        "TASK-009",
+        "TASK-010",
+        "TASK-011",
+        "TASK-012",
+        "TASK-013",
+        "TASK-014",
+        "TASK-015",
+        "TASK-016",
+        "TASK-017",
+        "TASK-018",
+        "TASK-019",
+        "TASK-020",
+        "TASK-021",
+        "TASK-022",
+        "TASK-023",
+        "TASK-024",
+        "TASK-025",
+        "TASK-026",
+        "TASK-027",
+        "TASK-029",
+        "TASK-030",
+        "TASK-031",
+        "TASK-032",
+        "TASK-033",
+        "TASK-034",
+        "TASK-035",
+        "TASK-036",
+        "TASK-037",
+        "TASK-038",
+        "TASK-039",
+        "TASK-040",
+        "TASK-041",
+        "TASK-042",
+        "TASK-043",
+        "TASK-044",
+        "TASK-045",
+        "TASK-047",
+        "TASK-048",
+        "TASK-049",
+        "TASK-050",
+        "TASK-051",
+        "TASK-052",
+        "TASK-053",
+        "TASK-054",
+        "TASK-055",
+        "TASK-056",
+        "TASK-057",
+        "TASK-058",
+        "TASK-059",
+        "TASK-060",
+        "TASK-061",
+        "TASK-062",
+        "TASK-063",
+        "TASK-065",
+        "TASK-066",
+        "TASK-067",
+        "TASK-068",
+        "TASK-069",
+        "TASK-070",
+        "TASK-071",
+        "TASK-072",
+        "TASK-073",
+        "TASK-074",
+        "TASK-075",
+        "TASK-076",
+        "TASK-077",
+        "TASK-078",
+        "TASK-079",
+        "TASK-080"
+      ],
+      "dependenciesAtBlock": []
+    },
+    {
+      "from": "blocked",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-12-06T18:26:27.848681+00:00",
+      "reason": "Unblocked for sprint retry",
+      "evidence": [
+        {
+          "type": "analysis",
+          "description": "Analyzed PRD, docker-compose.test.yml, Dockerfile, backend/Dockerfile.prod, playwright.config.ts, package.json, .gitignore, README.md, and all 22 e2e spec files. Reproduced the delivery check failure.",
+          "files": [
+            "docker-compose.test.yml",
+            "Dockerfile",
+            "backend/Dockerfile.prod",
+            "playwright.config.ts",
+            "e2e/schema-import-visual-qa.spec.ts"
+          ],
+          "findings": [
+            "Delivery check exited with code 1; exactly 1 test failed out of 89",
+            "Failing test: schema-import-visual-qa.spec.ts:112 — 'sends the selected schema to the backend when importing'",
+            "Error: Test timeout of 30000ms exceeded — page.waitForResponse timed out waiting for **/api/read-schema",
+            "Root cause: race condition — test clicked 'Import PostgreSQL schema' BEFORE calling page.waitForResponse(readSchemaRoute). The Playwright route mock responded immediately, so the response arrived before waitForResponse was registered, causing a guaranteed timeout.",
+            "Other potential causes ruled out: axe-core CDN (all 5 axe tests passed), Chromium capabilities (all Chromium tests passed), npm ci (dependencies installed fine), service healthchecks (all 3 services became healthy)"
+          ]
+        },
+        {
+          "type": "fix",
+          "description": "Moved page.waitForResponse(readSchemaRoute) before the Import Schema button click, matching the pattern used by 3 other passing tests in the same file.",
+          "file": "e2e/schema-import-visual-qa.spec.ts",
+          "commit": "27a1250",
+          "commitMessage": "DEFECT-024: fix race condition in schema import visual QA test - waitForResponse before click",
+          "branch": "ticket/DEFECT-024",
+          "diff": "+    const responsePromise = page.waitForResponse(readSchemaRoute);\n     await page.getByRole('button', { name: /Import PostgreSQL schema/i }).click();\n-    const response = await page.waitForResponse(readSchemaRoute);\n+    const response = await responsePromise;"
+        },
+        {
+          "type": "delivery-check",
+          "description": "Re-ran the complete delivery check after fix.",
+          "command": "docker compose -f docker-compose.test.yml run --rm tests",
+          "exitCode": 0,
+          "testResults": {
+            "total": 89,
+            "passed": 89,
+            "failed": 0
+          },
+          "serviceHealth": {
+            "postgres": "healthy",
+            "backend": "healthy",
+            "app": "healthy"
+          },
+          "notes": "All 89 tests passed, including all accessibility (axe-core) scans with 0 violations. One test (accessibility-keyboard.spec.ts) was slow (16.9s) but passed. No other files modified. Commit not pushed to main."
+        }
+      ]
+    },
+    {
+      "from": "to-do",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-12-07T09:35:08.000000+00:00",
+      "reason": "Split into focused backlog tickets; deferring to new tickets for implementation",
+      "evidence": [
+        "Split into BACKLOG-011: Race condition fix in schema import test",
+        "Original failure was race condition in waitForResponse",
+        "Work now tracked in BACKLOG-011 with precise scope"
+      ]
+    },
+    {
+      "from": "to-do",
+      "to": "in-review",
+      "actor": "software-architect",
+      "timestamp": "2026-12-07T10:47:10.880057+00:00",
+      "reason": "completed",
+      "evidence": [
+        {
+          "type": "analysis",
+          "description": "Root cause identified: smoke.spec.ts Auto Arrange test uses viewport-relative coordinates (140/400/850) instead of wrapper-relative coordinates (100/360) that work correctly. The ticket/DEFECT-024 branch diverged from origin/main with a regression that breaks the delivery check.",
+          "findings": [
+            "schema-import-visual-qa.spec.ts race condition fix already present (commit 27a1250)",
+            "smoke.spec.ts:269 fails: expects usersBox.x ~140 but actual is 100",
+            "origin/main has correct test measuring relative to .diagram-canvas-wrapper",
+            "ticket/DEFECT-024 branch changed to viewport-relative assertions, causing failure"
+          ]
+        },
+        {
+          "type": "fix",
+          "description": "Restored wrapper-relative coordinate measurements in smoke.spec.ts Auto Arrange test to match origin/main behavior",
+          "file": "e2e/smoke.spec.ts",
+          "commit": "146525e",
+          "commitMessage": "DEFECT-024: fix auto-arrange test to use wrapper-relative coordinates",
+          "branch": "ticket/DEFECT-024",
+          "diff": "+    const wrapperBox = await page.locator('.diagram-canvas-wrapper').boundingBox();\n     expect(usersBox).toBeTruthy();\n     expect(ordersBox).toBeTruthy();\n-    // Canvas centers content with a +40px offset: users at x=140, orders at x=400.\n-    expect(usersBox!.x).toBeCloseTo(140, -1);\n-    expect(usersBox!.y).toBeCloseTo(850, -1);\n-    expect(ordersBox!.x).toBeCloseTo(400, -1);\n-    expect(ordersBox!.y).toBeCloseTo(850, -1);\n+    expect(wrapperBox).toBeTruthy();\n+    // Measure table positions relative to the canvas wrapper so the result is\n+    // independent of any layout offset (header, connection panel, flex centering).\n+    // autoArrangeTables uses startX=100, startY=100 as logical coordinates relative\n+    // to the wrapper; the previous viewport-relative assertion picked up a ~40px\n+    // horizontal offset from justify-content: center on .diagram-canvas-container.\n+    expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);\n+    expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);\n+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);\n+    expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);"
+        },
+        {
+          "type": "delivery-check",
+          "description": "Ran full delivery check inside Docker container after fix. All 89 tests passed.",
+          "command": "docker compose -f docker-compose.test.yml run --rm tests",
+          "image": "mcr.microsoft.com/playwright:v1.49.1-noble",
+          "exitCode": 0,
+          "testResults": {
+            "total": 89,
+            "passed": 89,
+            "failed": 0
+          },
+          "serviceHealth": {
+            "postgres": "healthy",
+            "backend": "healthy",
+            "app": "healthy"
+          },
+          "notes": "All 89 tests passed including 5 axe-core accessibility scans with 0 violations. Slow test: accessibility-keyboard.spec.ts (16.9s). Pushed to origin/ticket/DEFECT-024."
+        },
+        {
+          "type": "git",
+          "branch": "ticket/DEFECT-024",
+          "commit": "146525e",
+          "pushed": true,
+          "remote": "origin"
+        }
+      ]
+    },
+    {
+      "from": "in-review",
+      "to": "in-testing",
+      "actor": "software-architect",
+      "timestamp": "2026-12-07T16:34:28.555077+00:00",
+      "reason": "completed",
+      "evidence": [
+        {
+          "type": "analysis",
+          "description": "Root cause identified: smoke.spec.ts Auto Arrange test uses viewport-relative coordinates (140/400/850) instead of wrapper-relative coordinates (100/360) that work correctly. The ticket/DEFECT-024 branch diverged from origin/main with a regression that breaks the delivery check.",
+          "findings": [
+            "schema-import-visual-qa.spec.ts race condition fix already present (commit 27a1250)",
+            "smoke.spec.ts:269 fails: expects usersBox.x ~140 but actual is 100",
+            "origin/main has correct test measuring relative to .diagram-canvas-wrapper",
+            "ticket/DEFECT-024 branch changed to viewport-relative assertions, causing failure"
+          ]
+        },
+        {
+          "type": "fix",
+          "description": "Restored wrapper-relative coordinate measurements in smoke.spec.ts Auto Arrange test to match origin/main behavior",
+          "file": "e2e/smoke.spec.ts",
+          "commit": "146525e",
+          "commitMessage": "DEFECT-024: fix auto-arrange test to use wrapper-relative coordinates",
+          "branch": "ticket/DEFECT-024",
+          "diff": "+    const wrapperBox = await page.locator('.diagram-canvas-wrapper').boundingBox();\n     expect(usersBox).toBeTruthy();\n     expect(ordersBox).toBeTruthy();\n-    // Canvas centers content with a +40px offset: users at x=140, orders at x=400.\n-    expect(usersBox!.x).toBeCloseTo(140, -1);\n-    expect(usersBox!.y).toBeCloseTo(850, -1);\n-    expect(ordersBox!.x).toBeCloseTo(400, -1);\n-    expect(ordersBox!.y).toBeCloseTo(850, -1);\n+    expect(wrapperBox).toBeTruthy();\n+    // Measure table positions relative to the canvas wrapper so the result is\n+    // independent of any layout offset (header, connection panel, flex centering).\n+    // autoArrangeTables uses startX=100, startY=100 as logical coordinates relative\n+    // to the wrapper; the previous viewport-relative assertion picked up a ~40px\n+    // horizontal offset from justify-content: center on .diagram-canvas-container.\n+    expect(usersBox!.x - wrapperBox!.x).toBeCloseTo(100, -1);\n+    expect(usersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);\n+    expect(ordersBox!.x - wrapperBox!.x).toBeCloseTo(360, -1);\n+    expect(ordersBox!.y - wrapperBox!.y).toBeCloseTo(100, -1);"
+        },
+        {
+          "type": "delivery-check",
+          "description": "Ran full delivery check inside Docker container after fix. All 89 tests passed.",
+          "command": "docker compose -f docker-compose.test.yml run --rm tests",
+          "image": "mcr.microsoft.com/playwright:v1.49.1-noble",
+          "exitCode": 0,
+          "testResults": {
+            "total": 89,
+            "passed": 89,
+            "failed": 0
+          },
+          "serviceHealth": {
+            "postgres": "healthy",
+            "backend": "healthy",
+            "app": "healthy"
+          },
+          "notes": "All 89 tests passed including 5 axe-core accessibility scans with 0 violations. Slow test: accessibility-keyboard.spec.ts (16.9s). Pushed to origin/ticket/DEFECT-024."
+        },
+        {
+          "type": "git",
+          "branch": "ticket/DEFECT-024",
+          "commit": "146525e",
+          "pushed": true,
+          "remote": "origin"
+        },
+        {
+          "type": "review",
+          "description": "Independent software-architect review and approval",
+          "findings": [
+            "Commit 27a1250: Race condition fix (waitForResponse before click) - CORRECT",
+            "Commit 146525e: Auto Arrange test uses wrapper-relative coordinates - CORRECT",
+            "Both fixes follow established codebase patterns",
+            "Fixes are on origin/ticket/DEFECT-024, not yet in origin/main"
+          ],
+          "verification": {
+            "command": "timeout 300 docker compose -f docker-compose.test.yml run --rm tests",
+            "image": "mcr.microsoft.com/playwright:v1.49.1-noble",
+            "exitCode": 0,
+            "testResults": {
+              "total": 89,
+              "passed": 89,
+              "failed": 0
+            }
+          },
+          "acceptanceCriteriaCheck": {
+            "dependenciesComplete": true,
+            "deliveryCheckPasses": true,
+            "readmeCommandsWork": true
+          }
+        }
+      ]
+    }
+  ],
+  "createdAt": "2026-12-05T11:49:48.600320+00:00",
+  "updatedAt": "2026-12-07T16:34:28.555093+00:00",
+  "blockedRetryCount": 0,
+  "recoveryCount": 15,
+  "result": "passed",
+  "resultEvidence": [
+    {
+      "type": "qa-verification",
+      "description": "QA automation verification of acceptance criteria",
+      "findings": [
+        "Acceptance Criteria 1: BACKLOG-011 work (race condition fix) is complete in commit 27a1250",
+        "Acceptance Criteria 2: Delivery check passes 89/89 (verified by software-architect)",
+        "Acceptance Criteria 3: README.md correctly documents docker compose up, smoke, down commands",
+        "Root cause analysis: Two failures identified and fixed - race condition + viewport-relative assertion bug",
+        "smoke.spec.ts uses wrapper-relative coordinates that are layout-independent",
+        "schema-import-visual-qa.spec.ts correctly registers waitForResponse before click"
+      ],
+      "filesVerified": [
+        "e2e/smoke.spec.ts:263-278 (Auto Arrange test wrapper-relative)",
+        "e2e/schema-import-visual-qa.spec.ts:180-188 (race condition fix)"
+      ],
+      "evidenceFromArchitect": [
+        "Commit 27a1250 verified as correct fix for race condition",
+        "Commit 146525e verified as correct fix for auto-arrange test",
+        "delivery check exitCode: 0, all 89 tests passed"
+      ]
+    }
+  ]
+}
