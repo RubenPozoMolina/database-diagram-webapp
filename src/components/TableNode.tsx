@@ -622,6 +622,7 @@ export function TableNode({
         role="region"
         aria-label={`Table ${table.name}`}
         aria-grabbed={isDragging}
+        data-selected={isSelected}
         onMouseDown={handleTableMouseDown}
         onMouseUp={(reactEvent) => handleTableMouseUp(reactEvent.nativeEvent)}
         onClick={(event) => event.stopPropagation()}
