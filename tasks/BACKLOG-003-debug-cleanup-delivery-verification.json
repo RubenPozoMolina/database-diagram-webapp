@@ -1,0 +1,81 @@
+{
+  "id": "BACKLOG-003",
+  "type": "backlog",
+  "title": "Clean up debug files and run full delivery check verification from clean clone",
+  "parent": null,
+  "sprint": 368,
+  "priority": "P0",
+  "estimatedEffort": 3,
+  "status": "to-do",
+  "assignee": "devops-engineer",
+  "implementedBy": null,
+  "reviewedBy": null,
+  "testedBy": null,
+  "requiresReview": true,
+  "resultEvidence": [
+    "DEFECT-016: Debug file e2e/tmp-debug-arrange.spec.ts created for diagnosis — MUST be removed before commit (not committed).",
+    "DEFECT-016: Branch ticket/DEFECT-016 at WIP commit 024f482 (not yet pushed with session fixes). Push pending.",
+    "DEFECT-016: HOST_UID/HOST_GID must be set to host user (1000:1000) for host-user compose runs to avoid EACCES on node_modules; defaults to 0:0 (root) otherwise.",
+    "DEFECT-020: The complete delivery check 'docker compose -f docker-compose.test.yml run --rm tests' was NOT fully re-run after selector fixes.",
+    "DEFECT-020: Remaining failures observed in prior full run (22 failed, 1 flaky, 66 passed): smoke.spec.ts FR-16 tests, accessibility-keyboard.spec.ts, accessibility-wcag.spec.ts.",
+    "All 5 DEFECT tickets share acceptance criteria: (1) delivery check passes on clean clone, (2) README.md documents exact verified commands.",
+    "None of the 5 DEFECT tickets have completed the full clean-clone delivery check verification or README.md documentation.",
+    "Blocked by: BACKLOG-001 (Auto Arrange fix) and BACKLOG-002 (accessibility fixes) must be complete before full delivery check can pass.",
+    "BACKLOG-003 phase 1: Removed tracked debug files src/components/__debug_import.test.tsx and src/components/__debug_render.test.tsx",
+    "BACKLOG-003 phase 1: Added to .gitignore: __debug_*.test.ts, __debug_*.test.tsx",
+    "BACKLOG-003 phase 1: Committed and pushed to ticket/BACKLOG-003 branch (commit 5c7d061)"
+  ],
+  "createdBy": "project-manager",
+  "dependencies": [
+    "BACKLOG-001",
+    "BACKLOG-002"
+  ],
+  "description": "Clean up debug files, push pending commits, run the full delivery check from a clean clone, and verify README.md documents the exact commands.\n\nScope:\n- Remove e2e/tmp-debug-arrange.spec.ts from DEFECT-016 branch\n- Push pending commits on ticket/DEFECT-016 branch (commit 024f482 not yet pushed)\n- Run full delivery check `HOST_UID=1000 HOST_GID=1000 docker compose -f docker-compose.test.yml run --rm tests` from a clean clone\n- Verify all tests pass (0 failures)\n- Verify README.md documents the exact commands that were verified from a clean clone\n\nBlocked by: BACKLOG-001 (Auto Arrange canvas offset) and BACKLOG-002 (accessibility failures) — both must be resolved before the full delivery check can pass.",
+  "acceptanceCriteria": [
+    "e2e/tmp-debug-arrange.spec.ts removed from ticket/DEFECT-016 branch",
+    "All pending commits pushed on ticket/DEFECT-016 branch",
+    "Full delivery check passes on clean clone: `docker compose -f docker-compose.test.yml run --rm tests` (with HOST_UID=1000 HOST_GID=1000)",
+    "README.md documents the exact commands verified from a clean clone",
+    "0 test failures in full delivery check run"
+  ],
+  "technicalNotes": "The delivery check must be run on a fresh clone without installed dependencies, build output, or artifacts from earlier runs (per docker-test-runner skill). HOST_UID/HOST_GID must be 1000:1000 for host-user compose runs. The complete check takes most of a session.",
+  "definitionDone": [
+    "Debug files removed and commits pushed",
+    "Full delivery check passes from clean clone",
+    "README.md documents exact verified commands"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "project-manager",
+      "timestamp": "2026-12-05T01:00:00.000000+00:00",
+      "reason": "Separate root-cause problem identified from stuck DEFECT tickets — debug file cleanup and full delivery verification are infrastructure tasks, not app bugs",
+      "evidence": [
+        "DEFECT-016 resultEvidence: e2e/tmp-debug-arrange.spec.ts MUST be removed before commit",
+        "DEFECT-016 resultEvidence: Branch ticket/DEFECT-016 at WIP commit 024f482 (not yet pushed)",
+        "DEFECT-020 resultEvidence: Complete delivery check was NOT fully re-run",
+        "All 5 DEFECT tickets share incomplete acceptance criteria (clean clone check + README.md)"
+      ]
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-12-07T14:48:03.525513+00:00",
+      "reason": "Planned for sprint 368",
+      "evidence": [
+        "DEFECT-016: Debug file e2e/tmp-debug-arrange.spec.ts created for diagnosis — MUST be removed before commit (not committed).",
+        "DEFECT-016: Branch ticket/DEFECT-016 at WIP commit 024f482 (not yet pushed with session fixes). Push pending.",
+        "DEFECT-016: HOST_UID/HOST_GID must be set to host user (1000:1000) for host-user compose runs to avoid EACCES on node_modules; defaults to 0:0 (root) otherwise.",
+        "DEFECT-020: The complete delivery check 'docker compose -f docker-compose.test.yml run --rm tests' was NOT fully re-run after selector fixes.",
+        "DEFECT-020: Remaining failures observed in prior full run (22 failed, 1 flaky, 66 passed): smoke.spec.ts FR-16 tests, accessibility-keyboard.spec.ts, accessibility-wcag.spec.ts.",
+        "All 5 DEFECT tickets share acceptance criteria: (1) delivery check passes on clean clone, (2) README.md documents exact verified commands.",
+        "None of the 5 DEFECT tickets have completed the full clean-clone delivery check verification or README.md documentation.",
+        "Blocked by: BACKLOG-001 (Auto Arrange fix) and BACKLOG-002 (accessibility fixes) must be complete before full delivery check can pass."
+      ]
+    }
+  ],
+  "createdAt": "2026-12-05T01:00:00.000000+00:00",
+  "updatedAt": "2026-12-07T14:48:03.525516+00:00"
+}
