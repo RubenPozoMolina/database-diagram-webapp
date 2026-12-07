@@ -29,6 +29,10 @@ test.describe('Keyboard navigation for core flows', () => {
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
+    // Ensure the page has keyboard focus before starting Tab navigation
+    // so that :focus-visible styles apply from the first Tab press.
+    await page.focus('body');
+
     // Tab through header buttons in DOM order:
     // Add Table, Add Relationship, Select All, Align Left, Align Right,
     // Align Center, Auto Arrange, New Diagram, Export, Import.
@@ -69,6 +73,9 @@ test.describe('Keyboard navigation for core flows', () => {
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Ensure the page has keyboard focus before starting Tab navigation.
+    await page.focus('body');
 
     // Tab past all header buttons (11 focusable buttons: Add Table,
     // Add Relationship, Select All, Align Left, Align Center, Align Right,
@@ -121,6 +128,9 @@ test.describe('Keyboard navigation for core flows', () => {
 
   test('Create Table modal is keyboard operable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Ensure the page has focus before starting Tab navigation.
+    await page.focus('body');
 
     // Open Add Table modal via keyboard
     await page.keyboard.press('Tab'); // Add Table button
@@ -180,6 +190,9 @@ test.describe('Keyboard navigation for core flows', () => {
 
   test('Add Relationship modal is keyboard operable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Ensure the page has focus before starting Tab navigation.
+    await page.focus('body');
 
     // Add two tables first
     await page.keyboard.press('Tab'); // Add Table button
@@ -334,7 +347,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     // Ensure the page has focus before starting Tab navigation.
-    await page.click('body');
+    await page.focus('body');
 
     // Verify each focusable element shows :focus-visible when it receives focus.
     // Tab forward through the page, checking each target element in turn.
@@ -377,6 +390,9 @@ test.describe('Keyboard navigation for core flows', () => {
 
   test('Escape key closes modals', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Ensure the page has focus before starting Tab navigation.
+    await page.focus('body');
 
     // Open Create Table modal
     await page.keyboard.press('Tab');

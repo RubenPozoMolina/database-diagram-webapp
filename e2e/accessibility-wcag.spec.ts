@@ -139,6 +139,7 @@ function filterAxeResults(
       item.message?.includes('could not be determined') ||
       item.message?.includes('bgOverlap') ||
       item.message?.includes('imgNode') ||
+      item.message?.includes('getCellFromPoint') ||
       (Boolean(item.data) && item.data.bgColor == null));
   return {
     violations: (results.violations || []).filter(

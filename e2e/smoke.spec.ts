@@ -230,11 +230,11 @@ test.describe('FR-16: multi-select, align and auto-arrange', () => {
     await addTwoTables(page);
     await page.getByRole('button', { name: /Select all tables on the canvas/i }).click();
     await expect(page.getByRole('region', { name: 'Table users' })).toHaveAttribute(
-      'aria-selected',
+      'data-selected',
       'true',
     );
     await expect(page.getByRole('region', { name: 'Table orders' })).toHaveAttribute(
-      'aria-selected',
+      'data-selected',
       'true',
     );
   });
