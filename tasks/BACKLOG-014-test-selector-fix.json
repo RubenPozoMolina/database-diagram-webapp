@@ -18,7 +18,8 @@
     "docker compose -f docker-compose.test.yml run --rm tests npx playwright test e2e/credential-clearing.spec.ts --reporter=line: 2 passed in 2.5s",
     "docker compose -f docker-compose.test.yml run --rm tests npx playwright test e2e/story-014-export-postgresql.spec.ts --reporter=line: 5 passed in 5.0s",
     "Full delivery check: 85/89 tests pass (4 pre-existing failures unrelated to selector fix: edit-diagram-elements relationship deletion, relationship-drawing, story-013-schema-import, task-041-visual-qa relationship line visibility)",
-    "No strict-mode violations detected in any connection form tests"
+    "No strict-mode violations detected in any connection form tests",
+    "Smoke test passed: docker compose up --build --detach --wait + docker compose run --rm smoke - all 4 checks passed (frontend root, test-connection, read-schema, apply-schema)"
   ],
   "result": "passed",
   "createdBy": "project-manager",
