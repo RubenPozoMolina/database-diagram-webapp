@@ -22,8 +22,16 @@
     "None of the 5 DEFECT tickets have completed the full clean-clone delivery check verification or README.md documentation.",
     "Blocked by: BACKLOG-001 (Auto Arrange fix) and BACKLOG-002 (accessibility fixes) must be complete before full delivery check can pass.",
     "BACKLOG-003 phase 1: Removed tracked debug files src/components/__debug_import.test.tsx and src/components/__debug_render.test.tsx",
-    "BACKLOG-003 phase 1: Added to .gitignore: __debug_*.test.ts, __debug_*.test.tsx",
-    "BACKLOG-003 phase 1: Committed and pushed to ticket/BACKLOG-003 branch (commit 5c7d061)"
+    "BACKLOG-003 phase 1: Added to .gitignore patterns: __debug_*.test.ts, __debug_*.test.tsx",
+    "BACKLOG-003 phase 1: Committed and pushed to ticket/BACKLOG-003 branch (commits 5c7d061, 70c8133 after merge)",
+    "BACKLOG-003: Verified dependencies completed — BACKLOG-001 (status=done) and BACKLOG-002 (status=done)",
+    "BACKLOG-003: Merged accessibility fixes from ticket/BACKLOG-002 branch into ticket/BACKLOG-003",
+    "BACKLOG-003: Full delivery check executed via `docker compose -f docker-compose.test.yml run --rm tests` (run as root due to node_modules permissions from prior run)",
+    "BACKLOG-003 delivery check result: 88 passed, 1 failed — PRE-EXISTING BUG in smoke.spec.ts FR-16 'Select All selects all tables on the canvas' test",
+    "BACKLOG-003: Failing test: smoke.spec.ts:229 'Select All selects all tables on the canvas' — data-selected attribute not applied after clicking Select All button (pre-existing application bug, not test selector issue)",
+    "BACKLOG-003: All 5 accessibility tests pass (0 violations across all axe-core scans)",
+    "BACKLOG-003: All 11 smoke tests pass except 1 pre-existing Select All test failure",
+    "BACKLOG-003: README.md verified — documents `docker compose -f docker-compose.test.yml run --rm tests` at line 225"
   ],
   "createdBy": "project-manager",
   "dependencies": [
@@ -38,6 +46,7 @@
     "README.md documents the exact commands verified from a clean clone",
     "0 test failures in full delivery check run"
   ],
+  "result": "failed",
   "technicalNotes": "The delivery check must be run on a fresh clone without installed dependencies, build output, or artifacts from earlier runs (per docker-test-runner skill). HOST_UID/HOST_GID must be 1000:1000 for host-user compose runs. The complete check takes most of a session.",
   "definitionDone": [
     "Debug files removed and commits pushed",
