@@ -264,8 +264,12 @@ export function TableNode({
     for (const [columnId, refObj] of columnRefs.current) {
       const el = refObj.current;
       if (el) {
-        const rect = el.getBoundingClientRect();
-        columnPositions.set(columnId, { x: rect.left, y: rect.top });
+        // offsetLeft/offsetTop are relative to the positioned offsetParent
+        // (.diagram-canvas-wrapper), the same coordinate system as table.x/table.y
+        // (set via left/top inline styles). getBoundingClientRect() returns
+        // viewport coordinates, which differ from DOM-relative coordinates and
+        // can cause infinite re-render loops.
+        columnPositions.set(columnId, { x: el.offsetLeft, y: el.offsetTop });
       }
     }
     onColumnPositionUpdate(table.id, columnPositions);
