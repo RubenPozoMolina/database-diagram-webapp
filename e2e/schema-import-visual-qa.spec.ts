@@ -177,11 +177,15 @@ test.describe('Visual QA - Schema import orchestration UI (TASK-040)', () => {
 
     await connectToDatabase(page);
 
+    // Set up the response waiter before the click to avoid a race
+    // where the request is made before waitForResponse is registered.
+    const responsePromise = page.waitForResponse(readSchemaRoute);
+
     // Click Import Schema
     await page.getByRole('button', { name: /Import PostgreSQL schema/i }).click();
 
     // Wait for the response and verify the schema in the request
-    const response = await page.waitForResponse(readSchemaRoute);
+    const response = await responsePromise;
     const request = response.request();
     const postData = request.postDataJSON() as Record<string, unknown>;
     expect(postData.schema).toBe('public');
