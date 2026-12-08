@@ -43,8 +43,11 @@ test.describe('Keyboard navigation for core flows', () => {
 
     // Tab through header buttons in DOM order:
     // Add Table, Add Relationship, Select All, Align Left, Align Center,
-    // Align Right, Auto Arrange, New Diagram, Export, Import.
+    // Align Right, Auto Arrange, New Diagram, Export (JSON), Copy, Import.
     // (Undo/Redo are disabled initially and skipped by Tab.)
+    // Note: "Export to PostgreSQL" button is only visible when connected,
+    // so we test the always-visible JSON export button instead.
+
     await tabUntilFocused('.add-table-button');
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
 
@@ -69,14 +72,14 @@ test.describe('Keyboard navigation for core flows', () => {
     await tabUntilFocused('.new-diagram-button');
     await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.export-button');
-    await expect(page.locator('.export-button:focus-visible')).toBeVisible();
+    await tabUntilFocused('[aria-label="Export diagram to JSON"]');
+    await expect(page.locator('[aria-label="Export diagram to JSON"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.copy-button');
-    await expect(page.locator('.copy-button:focus-visible')).toBeVisible();
+    await tabUntilFocused('[aria-label="Copy diagram JSON to clipboard"]');
+    await expect(page.locator('[aria-label="Copy diagram JSON to clipboard"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.import-button');
-    await expect(page.locator('.import-button:focus-visible')).toBeVisible();
+    await tabUntilFocused('[aria-label="Import diagram from JSON"]');
+    await expect(page.locator('[aria-label="Import diagram from JSON"]:focus-visible')).toBeVisible();
   });
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
