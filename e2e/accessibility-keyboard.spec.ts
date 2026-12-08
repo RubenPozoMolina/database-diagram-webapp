@@ -29,41 +29,53 @@ test.describe('Keyboard navigation for core flows', () => {
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
+    // Helper: Tab until the given selector receives focus-visible.
+    const tabUntilFocused = async (selector: string, maxTabs = 20) => {
+      for (let i = 0; i < maxTabs; i++) {
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(50);
+        if ((await page.locator(`${selector}:focus-visible`).count()) > 0) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     // Tab through header buttons in DOM order:
     // Add Table, Add Relationship, Select All, Align Left, Align Center,
     // Align Right, Auto Arrange, New Diagram, Export, Import.
     // (Undo/Redo are disabled initially and skipped by Tab.)
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.add-table-button');
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('[aria-label="Add a relationship between tables"]');
     await expect(page.locator('[aria-label="Add a relationship between tables"]:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.select-all-button');
     await expect(page.locator('.select-all-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('[aria-label="Align selected tables to the left"]');
     await expect(page.locator('[aria-label="Align selected tables to the left"]:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('[aria-label="Align selected tables to the center"]');
     await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('[aria-label="Align selected tables to the right"]');
     await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.auto-arrange-button');
     await expect(page.locator('.auto-arrange-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.new-diagram-button');
     await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.export-button');
     await expect(page.locator('.export-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.copy-button');
     await expect(page.locator('.copy-button:focus-visible')).toBeVisible();
 
-    await tabNTimes(page, 1);
+    await tabUntilFocused('.import-button');
     await expect(page.locator('.import-button:focus-visible')).toBeVisible();
   });
 

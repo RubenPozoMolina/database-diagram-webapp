@@ -3,7 +3,7 @@
   "type": "task",
   "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
   "parent": null,
-  "sprint": 387,
+  "sprint": 388,
   "priority": "P0",
   "estimatedEffort": 3,
   "status": "in-review",
@@ -79,5 +79,12 @@
   ],
   "createdAt": "2026-12-05T18:39:56.882591+00:00",
   "updatedAt": "2026-12-08T01:21:30.000000+00:00",
-  "result": "completed"
+  "result": "completed",
+  "failedAttempts": [
+    {
+      "status": "in-review",
+      "reason": "Agent software-architect session did not finish within 1800 seconds",
+      "timestamp": "2026-12-08T10:00:09.866177+00:00"
+    }
+  ]
 }

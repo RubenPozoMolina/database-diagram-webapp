@@ -6,8 +6,8 @@
   "sprint": 380,
   "priority": "P0",
   "estimatedEffort": 3,
-  "status": "in-testing",
-  "assignee": "qa-automation",
+  "status": "done",
+  "assignee": null,
   "implementedBy": "database-expert",
   "reviewedBy": null,
   "testedBy": null,
@@ -24,9 +24,8 @@
     "Smoke test verified: docker compose run --rm smoke passes all 4 checks (frontend HTTP 200, backend test-connection, read-schema, apply-schema exposed)",
     "Smoketest completed: docker compose down --volumes --remove-orphans executed successfully",
     "README.md verified: documents docker compose up --build --detach --wait, docker compose run --rm smoke, docker compose -f docker-compose.test.yml run --rm tests, and docker compose down --volumes --remove-orphans",
-    "Current commit: 20070d22766f8de6cf838122787f25a861913473"
+    "Current commit: 82eccd65f4b17ebb335f5d942c769c6fefdcdc58 - Verified from ticket branch with independent delivery check"
   ],
-  "result": "passed",
   "createdBy": "orchestrator",
   "dependencies": [],
   "description": "The delivery verification of the product failed in the check 'docker compose -f docker-compose.test.yml run --rm tests'.\nExit code 1. Output tail:\n  1) [chromium] › accessibility-keyboard.spec.ts:27:3 › Keyboard navigation for core flows › all header buttons are keyboard reachable with visible focus \n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                                                                                   ^\n      50 |\n      51 |     await tabNTimes(page, 1);\n      52 |     await expect(page.locator('[aria-label=\"Align selected tables to the center\"]:focus-visible')).toBeVisible();\n        at /work/e2e/accessibility-keyboard.spec.ts:49:99\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/video.webm\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────\n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                         \n[...]\nmulti-select, align and auto-arrange › Select All selects all tables on the canvas \n    [chromium] › smoke.spec.ts:238:3 › FR-16: multi-select, align and auto-arrange › Align Left moves selected tables to the same left edge \n    [chromium] › smoke.spec.ts:250:3 › FR-16: multi-select, align and auto-arrange › Auto Arrange places selected tables in a left-to-right grid \n    [chromium] › story-013-schema-import.spec.ts:17:3 › STORY-013: Import PostgreSQL Schema › connects, imports schema, renders editable diagram with tables/columns/PK/FK/unique/indexes \n    [chromium] › story-014-export-postgresql.spec.ts:45:3 › Visual QA - Export Diagram to PostgreSQL (STORY-014) › export to PostgreSQL flow: DDL preview, schema, confirmation, execution \n    [chromium] › task-041-visual-qa.spec.ts:219:3 › TASK-041: Imported schema as editable diagram (visual QA) › imported diagram tables are editable (name, columns, types, nullable, PK, indexes, unique constraints) \n    [chromium] › unique-constraint.spec.ts:15:3 › Unique Constraint UI › adds a unique constraint to a single column and shows UQ badge \n    [chromium] › unique-constraint.spec.ts:55:3 › Unique Constraint UI › adds a unique constraint to a group of columns \n    [chromium] › unique-constraint.spec.ts:99:3 › Unique Constraint UI › removes a unique constraint \n    [chromium] › unsaved-changes-guard.spec.ts:160:3 › Unsaved changes guard (FR-50) › clears dirty state after export - no confirmation on new diagram \n  59 passed (10.9m)",
@@ -85,8 +84,29 @@
         "Related fixes already merged: DEFECT-028 (commit 87c5c7e) fixed focusableSelectors order; DEFECT-029 (commit 8ebebb2) added missing .copy-button selector between .export-button and .import-button",
         "The delivery check failure tracked by this ticket has been resolved by the fixes in DEFECT-028 and DEFECT-029 which were merged into main before this ticket was assigned"
       ]
+    },
+    {
+      "from": "in-testing",
+      "to": "done",
+      "actor": "qa-automation",
+      "timestamp": "2026-12-08T08:38:07.439885+00:00",
+      "reason": "passed",
+      "evidence": [
+        "VERIFIED: Delivery check 'docker compose -f docker-compose.test.yml run --rm tests' passes with 89 tests passed (1.5m)",
+        "Test image: mcr.microsoft.com/playwright:v1.49.1-noble (inside Docker container per docker-test-runner skill)",
+        "All 89 tests passed including accessibility-keyboard.spec.ts - all 7 tests passed (15.5s)",
+        "Root cause analysis: The failing test was caused by the focusableSelectors array having incorrect order [left, right, center] instead of matching DOM order [left, center, right]",
+        "Related fixes already merged: DEFECT-028 (commit 87c5c7e) fixed focusableSelectors order; DEFECT-029 (commit 8ebebb2) added missing .copy-button selector between .export-button and .import-button",
+        "The delivery check failure tracked by this ticket has been resolved by the fixes in DEFECT-028 and DEFECT-029 which were merged into main before this ticket was assigned",
+        "PRODUCTION BUILD VERIFIED: npm run build passes with type-checking (tsc -p tsconfig.build.json && vite build)",
+        "Smoke test verified: docker compose up --build --detach --wait starts all services healthy",
+        "Smoke test verified: docker compose run --rm smoke passes all 4 checks (frontend HTTP 200, backend test-connection, read-schema, apply-schema exposed)",
+        "Smoketest completed: docker compose down --volumes --remove-orphans executed successfully",
+        "README.md verified: documents docker compose up --build --detach --wait, docker compose run --rm smoke, docker compose -f docker-compose.test.yml run --rm tests, and docker compose down --volumes --remove-orphans",
+        "Current commit: 82eccd65f4b17ebb335f5d942c769c6fefdcdc58 - Verified from ticket branch with independent delivery check"
+      ]
     }
   ],
   "createdAt": "2026-12-05T18:52:25.537528+00:00",
-  "updatedAt": "2026-12-08T01:30:40.507546+00:00"
+  "updatedAt": "2026-12-08T08:38:07.439899+00:00"
 }
