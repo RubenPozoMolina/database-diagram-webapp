@@ -966,6 +966,37 @@ button.add-constraint:focus-visible {
   outline-offset: 2px;
 }
 
+/* FR-16: Select All, Align, and Auto Arrange buttons. */
+.select-all-button,
+.align-button,
+.auto-arrange-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.select-all-button:hover,
+.align-button:hover,
+.auto-arrange-button:hover {
+  background: var(--color-primary-hover);
+}
+
+.select-all-button:focus-visible,
+.align-button:focus-visible,
+.auto-arrange-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* Editable table name and columns on the canvas. */
 .table-name {
   cursor: pointer;
