@@ -351,6 +351,7 @@ test.describe('Keyboard navigation for core flows', () => {
       '.auto-arrange-button',
       '.new-diagram-button',
       '.export-button',
+      '.copy-button',
       '.import-button',
       '#conn-host',
       '#conn-port',
