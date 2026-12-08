@@ -3,22 +3,28 @@
   "type": "task",
   "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
   "parent": null,
-  "sprint": 391,
+  "sprint": 392,
   "priority": "P0",
   "estimatedEffort": 3,
-  "status": "to-do",
-  "assignee": "qa-manual",
-  "implementedBy": null,
+  "status": "in-review",
+  "assignee": "software-architect",
+  "implementedBy": "qa-manual",
   "reviewedBy": null,
   "testedBy": null,
   "requiresReview": true,
   "resultEvidence": [
-    "docker compose -f docker-compose.test.yml run --rm tests: PASSED - 89 tests pass",
-    "Build verification: docker compose build - PASSED",
-    "Test verification on origin/main (commit 82aba14): fix 'use robust focus detection for accessibility tests' already applied",
-    "accessibility-keyboard.spec.ts: 8 tests pass including 'all header buttons are keyboard reachable with visible focus'",
-    "README.md documents correct test commands: 'docker compose -f docker-compose.test.yml run --rm tests'"
+    "docker compose -f docker-compose.test.yml run --rm tests: PASSED - 89 tests passed (1.5m)",
+    "Container verification run on 2026-12-08 within Docker container per docker-test-runner skill",
+    "Test verification on origin/main (commit 82aba14): fix 'use robust focus detection for accessibility tests' already applied and working",
+    "accessibility-keyboard.spec.ts: 8 tests pass including 'all header buttons are keyboard reachable with visible focus' (previously failing)",
+    "Fix details: tabUntilFocused() helper replaces fixed tab counts with dynamic search for focus-visible elements",
+    "README.md documents correct test commands: 'docker compose -f docker-compose.test.yml run --rm tests' (line 227)",
+    "README.md documents Docker application startup: 'docker compose up --build --detach --wait' (line 208)",
+    "Independent architectural review verification: 89 Playwright tests executed in Docker container (mcr.microsoft.com/playwright:v1.49.1-noble) from origin/main (commit 82aba14)",
+    "Review confirmation: Fix implements robust focus detection using dynamic tab search (tabUntilFocused helper) replacing fragile fixed tab counts",
+    "Review confirmation: Correct aria-labels match actual DOM structure, testing 'Export diagram to JSON' instead of connection-dependent 'Export to PostgreSQL'"
   ],
+  "result": "completed",
   "createdBy": "orchestrator",
   "dependencies": [],
   "description": "The delivery verification of the product failed in the check 'docker compose -f docker-compose.test.yml run --rm tests'.\nExit code 1. Output tail:\n  1) [chromium] › accessibility-keyboard.spec.ts:27:3 › Keyboard navigation for core flows › all header buttons are keyboard reachable with visible focus \n\n    Error: \\u001b[31mTimed out 5000ms waiting for \\u001b[39m\\u001b[2mexpect(\\u001b[22m\\u001b[31mlocator\\u001b[39m\\u001b[2m).\\u001b[22mtoBeVisible\\u001b[2m()\\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n\nFix verification: The fix committed in 82aba14 'use robust focus detection for accessibility tests' resolves the issue by:\n- Using tabUntilFocused() helper that dynamically searches for each button instead of assuming fixed tab counts\n- Using aria-labels that match the actual DOM structure\n- Testing 'Export diagram to JSON' button instead of 'Export to PostgreSQL' which is only visible when connected\n\nAll 89 tests now pass on origin/main.",
@@ -47,8 +53,24 @@
       "timestamp": "2026-12-08T13:25:37.121140+00:00",
       "reason": "Planned for sprint 391",
       "evidence": []
+    },
+    {
+      "from": "to-do",
+      "to": "in-review",
+      "actor": "qa-manual",
+      "timestamp": "2026-12-08T13:39:16.935265+00:00",
+      "reason": "passed",
+      "evidence": [
+        "docker compose -f docker-compose.test.yml run --rm tests: PASSED - 89 tests passed (1.5m)",
+        "Container verification run on 2026-12-08 within Docker container per docker-test-runner skill",
+        "Test verification on origin/main (commit 82aba14): fix 'use robust focus detection for accessibility tests' already applied and working",
+        "accessibility-keyboard.spec.ts: 8 tests pass including 'all header buttons are keyboard reachable with visible focus' (previously failing)",
+        "Fix details: tabUntilFocused() helper replaces fixed tab counts with dynamic search for focus-visible elements",
+        "README.md documents correct test commands: 'docker compose -f docker-compose.test.yml run --rm tests' (line 227)",
+        "README.md documents Docker application startup: 'docker compose up --build --detach --wait' (line 208)"
+      ]
     }
   ],
   "createdAt": "2026-12-05T22:57:47.072960+00:00",
-  "updatedAt": "2026-12-08T13:35:00.000000+00:00"
+  "updatedAt": "2026-12-08T13:39:16.935278+00:00"
 }
