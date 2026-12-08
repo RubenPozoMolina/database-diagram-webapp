@@ -10,7 +10,7 @@
   "assignee": "qa-manual",
   "implementedBy": "web-developer",
   "reviewedBy": null,
-  "testedBy": null,
+  "testedBy": "qa-manual",
   "requiresReview": true,
   "resultEvidence": [
     "commit:82aba14 - fix: use robust focus detection for accessibility tests",
@@ -25,7 +25,14 @@
     "QA manual verification - docker compose down --volumes --remove-orphans: teardown successful",
     "Acceptance criterion 1 verified: delivery check 'docker compose -f docker-compose.test.yml run --rm tests' passes on clean clone",
     "Acceptance criterion 2 verified: README.md documents exact test command 'docker compose -f docker-compose.test.yml run --rm tests'",
-    "Definition of Done both criteria met: tests pass from clean clone and README documents verified commands"
+    "Definition of Done both criteria met: tests pass from clean clone and README documents verified commands",
+    "QA Manual Independent Verification - Delivery check: docker compose -f docker-compose.test.yml run --rm tests passed (89 tests passed in 1.5m)",
+    "QA Manual Independent Verification - npm run build: production build with type-checking passes (464ms)",
+    "QA Manual Independent Verification - docker compose up --build --detach --wait: application stack starts successfully (frontend, backend, postgres all healthy)",
+    "QA Manual Independent Verification - Smoke test (docker compose run --rm smoke): all 4 checks passed (frontend root OK, test-connection OK, read-schema OK, apply-schema exposed)",
+    "QA Manual Independent Verification - docker compose down --volumes --remove-orphans: teardown successful",
+    "QA Manual Independent Verification - README.md documents exact test command 'docker compose -f docker-compose.test.yml run --rm tests' at line 225",
+    "QA Manual Independent Verification - Accessibility test fix verified: tabUntilFocused() helper replaces fragile fixed tab counts, making tests resilient to DOM order changes"
   ],
   "result": "passed",
   "testResults": {
