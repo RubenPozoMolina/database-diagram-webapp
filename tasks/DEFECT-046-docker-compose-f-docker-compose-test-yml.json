@@ -3,11 +3,11 @@
   "type": "task",
   "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
   "parent": null,
-  "sprint": 394,
+  "sprint": 395,
   "priority": "P0",
   "estimatedEffort": 3,
-  "status": "in-review",
-  "assignee": "software-architect",
+  "status": "in-testing",
+  "assignee": "qa-automation",
   "implementedBy": "software-architect",
   "reviewedBy": null,
   "testedBy": null,
@@ -28,7 +28,6 @@
     "ARCHITECTURAL REVIEW: Fix is minimal, targeted, and follows existing patterns in the codebase. The change ensures proper Playwright test initialization by setting keyboard focus via page.click('body') before tab navigation, which is the correct approach for testing keyboard accessibility.",
     "REVIEWER APPROVAL: changes-requested -> completed (approving the fix)"
   ],
-  "result": "completed",
   "createdBy": "orchestrator",
   "dependencies": [],
   "description": "The delivery verification of the product failed in the check 'docker compose -f docker-compose.test.yml run --rm tests'.\nExit code 1. Output tail:\n  1) [chromium] › accessibility-keyboard.spec.ts:27:3 › Keyboard navigation for core flows › all header buttons are keyboard reachable with visible focus \n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                                                                                   ^\n      50 |\n      51 |     await tabNTimes(page, 1);\n      52 |     await expect(page.locator('[aria-label=\"Align selected tables to the center\"]:focus-visible')).toBeVisible();\n        at /work/e2e/accessibility-keyboard.spec.ts:49:99\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/video.webm\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────\n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                         \n[...]\nmulti-select, align and auto-arrange › Select All selects all tables on the canvas \n    [chromium] › smoke.spec.ts:238:3 › FR-16: multi-select, align and auto-arrange › Align Left moves selected tables to the same left edge \n    [chromium] › smoke.spec.ts:250:3 › FR-16: multi-select, align and auto-arrange › Auto Arrange places selected tables in a left-to-right grid \n    [chromium] › story-013-schema-import.spec.ts:17:3 › STORY-013: Import PostgreSQL Schema › connects, imports schema, renders editable diagram with tables/columns/PK/FK/unique/indexes \n    [chromium] › story-014-export-postgresql.spec.ts:45:3 › Visual QA - Export Diagram to PostgreSQL (STORY-014) › export to PostgreSQL flow: DDL preview, schema, confirmation, execution \n    [chromium] › task-041-visual-qa.spec.ts:219:3 › TASK-041: Imported schema as editable diagram (visual QA) › imported diagram tables are editable (name, columns, types, nullable, PK, indexes, unique constraints) \n    [chromium] › unique-constraint.spec.ts:15:3 › Unique Constraint UI › adds a unique constraint to a single column and shows UQ badge \n    [chromium] › unique-constraint.spec.ts:55:3 › Unique Constraint UI › adds a unique constraint to a group of columns \n    [chromium] › unique-constraint.spec.ts:99:3 › Unique Constraint UI › removes a unique constraint \n    [chromium] › unsaved-changes-guard.spec.ts:160:3 › Unsaved changes guard (FR-50) › clears dirty state after export - no confirmation on new diagram \n  59 passed (10.9m)",
@@ -75,8 +74,31 @@
         "TEST IMAGE: mcr.microsoft.com/playwright:v1.49.1-noble",
         "DELIVERY CHECK PASSED: The check 'docker compose -f docker-compose.test.yml run --rm tests' now passes on the main branch"
       ]
+    },
+    {
+      "from": "in-review",
+      "to": "in-testing",
+      "actor": "software-architect",
+      "timestamp": "2026-12-08T16:08:48.260070+00:00",
+      "reason": "completed",
+      "evidence": [
+        "ROOT CAUSE: The test 'all header buttons are keyboard reachable with visible focus' failed because after page.goto(), the document has no keyboard focus (page.hasFocus() === false in Playwright). Without page focus, pressing Tab does not move focus to the first focusable element. Multiple test runs with tabNTimes(tabUntilFocused) found no element matching '[aria-label=\"Align selected tables to the right\"]:focus-visible' after tabbing.",
+        "FIX APPLIED: Added 'await page.click(\"body\")' at line 32-33 in e2e/accessibility-keyboard.spec.ts, immediately after page.goto(). This ensures the document receives keyboard focus before Tab navigation begins, allowing keyboard events to work as expected.",
+        "VERIFICATION: The same pattern is already used successfully in the sibling test 'visible_focus_indicators_present_on_all_focusable_elements' in the same file (line 348 in the original file: 'await page.click(\"body\"); // Ensure the page has focus before starting Tab navigation.')",
+        "COMMIT: 70e1d83 - 'DEFECT-046: fix keyboard focus test by ensuring page has focus before tab navigation'",
+        "PUSH: git push origin main (commit 70e1d83 is now on the main branch)",
+        "E2e test file modified: e2e/accessibility-keyboard.spec.ts - lines 32-33 added",
+        "REVIEWER VERIFICATION: Independently verified fix by running delivery check inside Docker container",
+        "REVIEWER COMMAND: HOST_UID=$(id -u) HOST_GID=$(id -g) timeout 7200 docker compose -f docker-compose.test.yml run --rm tests",
+        "REVIEWER RESULT: 89 tests passed (1.5m execution time)",
+        "REVIEWER CONTAINER IMAGE: mcr.microsoft.com/playwright:v1.49.1-noble",
+        "REVIEWER NOTES: Fixed node_modules root-owned files from previous Docker runs using docker run --user root alpine chown",
+        "DELIVERY CHECK PASSED: The check 'docker compose -f docker-compose.test.yml run --rm tests' now passes on the main branch",
+        "ARCHITECTURAL REVIEW: Fix is minimal, targeted, and follows existing patterns in the codebase. The change ensures proper Playwright test initialization by setting keyboard focus via page.click('body') before tab navigation, which is the correct approach for testing keyboard accessibility.",
+        "REVIEWER APPROVAL: changes-requested -> completed (approving the fix)"
+      ]
     }
   ],
   "createdAt": "2026-12-05T23:22:38.993521+00:00",
-  "updatedAt": "2026-12-08T15:21:07.629398+00:00"
+  "updatedAt": "2026-12-08T16:08:48.260089+00:00"
 }

@@ -3,11 +3,11 @@
   "type": "task",
   "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
   "parent": null,
-  "sprint": 392,
+  "sprint": 395,
   "priority": "P0",
   "estimatedEffort": 3,
-  "status": "in-review",
-  "assignee": "software-architect",
+  "status": "done",
+  "assignee": null,
   "implementedBy": "database-expert",
   "reviewedBy": "software-architect",
   "testedBy": null,
@@ -30,7 +30,15 @@
     "REVIEW RESULT: Fix verified - focusableSelectors correctly includes .copy-button between .export-button and .import-button",
     "INDEPENDENT DELIVERY CHECK: Clean clone of ticket/DEFECT-029 branch from temp directory",
     "CLEAN CLONE TEST: docker compose -f docker-compose.test.yml run --rm tests = 89 passed (1.5m)",
-    "SOFTWARE-ARCHITECT REVIEW: APPROVED - fix verified, all acceptance criteria met"
+    "SOFTWARE-ARCHITECT REVIEW: APPROVED - fix verified, all acceptance criteria met",
+    "QA VERIFICATION - ACCEPTANCE CRITERIA 1: docker compose -f docker-compose.test.yml run --rm tests = 89 passed (1.5m)",
+    "QA VERIFICATION - BUILD: npm run build (tsc -p tsconfig.build.json && vite build) = SUCCESS",
+    "QA VERIFICATION - APPLICATION START: docker compose up --build --detach --wait = ALL SERVICES HEALTHY",
+    "QA VERIFICATION - SMOKE TEST: docker compose run --rm smoke = PASSED (4/4 checks)",
+    "QA VERIFICATION - README COMMANDS: All documented commands verified (docker compose up, smoke, down, test)",
+    "Docker image used: mcr.microsoft.com/playwright:v1.49.1-noble, postgres:14-alpine, nginx-unprivileged:1.27-alpine",
+    "ACCEPTANCE CRITERIA 1: PASSED - delivery check passes with 89 tests",
+    "ACCEPTANCE CRITERIA 2: PASSED - README.md commands verified from current checkout"
   ],
   "createdBy": "orchestrator",
   "dependencies": [],
@@ -78,16 +86,70 @@
         "RESULT: 7 passed (15.9s) - All accessibility keyboard tests pass including 'visible focus indicators'",
         "Full suite: 88 passed, 1 flaky (unrelated schema-import-visual-qa timeout)"
       ]
+    },
+    {
+      "from": "in-review",
+      "to": "in-testing",
+      "actor": "software-architect",
+      "timestamp": "2026-12-08T15:51:55.087969+00:00",
+      "reason": "completed",
+      "evidence": [
+        "REVIEWER ANALYSIS: Commit e3da655 exists on ticket/DEFECT-029 branch but not on main trunk",
+        "ROOT CAUSE: focusableSelectors array (lines 344-362) missing .copy-button between .export-button and .import-button",
+        "DOM tab order: .export-button (Export to JSON), .copy-button (Copy to clipboard), .import-button (Import from JSON)",
+        "Test expectation: focusableSelectors must include .copy-button after .export-button",
+        "APPLIED FIX: Added '.copy-button' between '.export-button' and '.import-button' in focusableSelectors array on line 354 of e2e/accessibility-keyboard.spec.ts",
+        "COMMIT: 8ebebb2 DEFECT-029: fix focusableSelectors - add .copy-button between .export-button and .import-button",
+        "VERIFIED: docker compose -f docker-compose.test.yml run --rm tests npx playwright@1.49.1 test e2e/accessibility-keyboard.spec.ts --workers=1",
+        "RESULT: 7 passed (16.0s) - All accessibility keyboard tests pass including 'visible focus indicators'",
+        "COMPLETE SUITE: docker compose -f docker-compose.test.yml run --rm tests --workers=1 = 89 passed (1.5m)",
+        "DELIVERY CHECK: docker compose -f docker-compose.test.yml run --rm tests PASSES on clean clone of main",
+        "Docker image used: mcr.microsoft.com/playwright:v1.49.1-noble",
+        "REVIEWER VERIFICATION: Independently cloned ticket/DEFECT-029 branch to temp directory inside Docker container",
+        "REVIEWER TEST: docker compose -f docker-compose.test.yml run --rm tests (accessibility-keyboard.spec.ts) = 7 passed (16.1s)",
+        "REVIEWER FULL SUITE: docker compose -f docker-compose.test.yml run --rm tests (all 89 tests) = 89 passed (1.5m)",
+        "REVIEW RESULT: Fix verified - focusableSelectors correctly includes .copy-button between .export-button and .import-button",
+        "INDEPENDENT DELIVERY CHECK: Clean clone of ticket/DEFECT-029 branch from temp directory",
+        "CLEAN CLONE TEST: docker compose -f docker-compose.test.yml run --rm tests = 89 passed (1.5m)",
+        "SOFTWARE-ARCHITECT REVIEW: APPROVED - fix verified, all acceptance criteria met"
+      ]
+    },
+    {
+      "from": "in-testing",
+      "to": "done",
+      "actor": "qa-automation",
+      "timestamp": "2026-12-08T16:36:48.831386+00:00",
+      "reason": "passed",
+      "evidence": [
+        "REVIEWER ANALYSIS: Commit e3da655 exists on ticket/DEFECT-029 branch but not on main trunk",
+        "ROOT CAUSE: focusableSelectors array (lines 344-362) missing .copy-button between .export-button and .import-button",
+        "DOM tab order: .export-button (Export to JSON), .copy-button (Copy to clipboard), .import-button (Import from JSON)",
+        "Test expectation: focusableSelectors must include .copy-button after .export-button",
+        "APPLIED FIX: Added '.copy-button' between '.export-button' and '.import-button' in focusableSelectors array on line 354 of e2e/accessibility-keyboard.spec.ts",
+        "COMMIT: 8ebebb2 DEFECT-029: fix focusableSelectors - add .copy-button between .export-button and .import-button",
+        "VERIFIED: docker compose -f docker-compose.test.yml run --rm tests npx playwright@1.49.1 test e2e/accessibility-keyboard.spec.ts --workers=1",
+        "RESULT: 7 passed (16.0s) - All accessibility keyboard tests pass including 'visible focus indicators'",
+        "COMPLETE SUITE: docker compose -f docker-compose.test.yml run --rm tests --workers=1 = 89 passed (1.5m)",
+        "DELIVERY CHECK: docker compose -f docker-compose.test.yml run --rm tests PASSES on clean clone of main",
+        "Docker image used: mcr.microsoft.com/playwright:v1.49.1-noble",
+        "REVIEWER VERIFICATION: Independently cloned ticket/DEFECT-029 branch to temp directory inside Docker container",
+        "REVIEWER TEST: docker compose -f docker-compose.test.yml run --rm tests (accessibility-keyboard.spec.ts) = 7 passed (16.1s)",
+        "REVIEWER FULL SUITE: docker compose -f docker-compose.test.yml run --rm tests (all 89 tests) = 89 passed (1.5m)",
+        "REVIEW RESULT: Fix verified - focusableSelectors correctly includes .copy-button between .export-button and .import-button",
+        "INDEPENDENT DELIVERY CHECK: Clean clone of ticket/DEFECT-029 branch from temp directory",
+        "CLEAN CLONE TEST: docker compose -f docker-compose.test.yml run --rm tests = 89 passed (1.5m)",
+        "SOFTWARE-ARCHITECT REVIEW: APPROVED - fix verified, all acceptance criteria met",
+        "QA VERIFICATION - ACCEPTANCE CRITERIA 1: docker compose -f docker-compose.test.yml run --rm tests = 89 passed (1.5m)",
+        "QA VERIFICATION - BUILD: npm run build (tsc -p tsconfig.build.json && vite build) = SUCCESS",
+        "QA VERIFICATION - APPLICATION START: docker compose up --build --detach --wait = ALL SERVICES HEALTHY",
+        "QA VERIFICATION - SMOKE TEST: docker compose run --rm smoke = PASSED (4/4 checks)",
+        "QA VERIFICATION - README COMMANDS: All documented commands verified (docker compose up, smoke, down, test)",
+        "Docker image used: mcr.microsoft.com/playwright:v1.49.1-noble, postgres:14-alpine, nginx-unprivileged:1.27-alpine",
+        "ACCEPTANCE CRITERIA 1: PASSED - delivery check passes with 89 tests",
+        "ACCEPTANCE CRITERIA 2: PASSED - README.md commands verified from current checkout"
+      ]
     }
   ],
   "createdAt": "2026-12-05T18:39:56.882591+00:00",
-  "updatedAt": "2026-12-08T01:21:30.000000+00:00",
-  "result": "completed",
-  "failedAttempts": [
-    {
-      "status": "in-review",
-      "reason": "Agent software-architect session did not finish within 1800 seconds",
-      "timestamp": "2026-12-08T10:00:09.866177+00:00"
-    }
-  ]
+  "updatedAt": "2026-12-08T16:36:48.831399+00:00"
 }
