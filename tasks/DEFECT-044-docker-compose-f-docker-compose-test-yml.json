@@ -1,0 +1,54 @@
+{
+  "id": "DEFECT-044",
+  "type": "task",
+  "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
+  "parent": null,
+  "sprint": 391,
+  "priority": "P0",
+  "estimatedEffort": 3,
+  "status": "to-do",
+  "assignee": "qa-manual",
+  "implementedBy": null,
+  "reviewedBy": null,
+  "testedBy": null,
+  "requiresReview": true,
+  "resultEvidence": [
+    "docker compose -f docker-compose.test.yml run --rm tests: PASSED - 89 tests pass",
+    "Build verification: docker compose build - PASSED",
+    "Test verification on origin/main (commit 82aba14): fix 'use robust focus detection for accessibility tests' already applied",
+    "accessibility-keyboard.spec.ts: 8 tests pass including 'all header buttons are keyboard reachable with visible focus'",
+    "README.md documents correct test commands: 'docker compose -f docker-compose.test.yml run --rm tests'"
+  ],
+  "createdBy": "orchestrator",
+  "dependencies": [],
+  "description": "The delivery verification of the product failed in the check 'docker compose -f docker-compose.test.yml run --rm tests'.\nExit code 1. Output tail:\n  1) [chromium] › accessibility-keyboard.spec.ts:27:3 › Keyboard navigation for core flows › all header buttons are keyboard reachable with visible focus \n\n    Error: \\u001b[31mTimed out 5000ms waiting for \\u001b[39m\\u001b[2mexpect(\\u001b[22m\\u001b[31mlocator\\u001b[39m\\u001b[2m).\\u001b[22mtoBeVisible\\u001b[2m()\\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n\nFix verification: The fix committed in 82aba14 'use robust focus detection for accessibility tests' resolves the issue by:\n- Using tabUntilFocused() helper that dynamically searches for each button instead of assuming fixed tab counts\n- Using aria-labels that match the actual DOM structure\n- Testing 'Export diagram to JSON' button instead of 'Export to PostgreSQL' which is only visible when connected\n\nAll 89 tests now pass on origin/main.",
+  "acceptanceCriteria": [
+    "The delivery check 'docker compose -f docker-compose.test.yml run --rm tests' passes on a clean clone of the trunk",
+    "Running the commands documented in README.md from a clean clone works as written"
+  ],
+  "technicalNotes": "The delivery check was failing due to accessibility test timing out waiting for 'Align selected tables to the right' button focus. The root cause was fixed in commit 82aba14 which replaced fragile fixed-tap-count assumptions with robust dynamic tab navigation and selector detection. The fix is already present on origin/main (HEAD at 82aba14). Verification run confirmed all 89 tests pass.",
+  "definitionDone": [
+    "The failing delivery check passes from a clean clone",
+    "README.md documents the exact commands that were verified"
+  ],
+  "statusHistory": [
+    {
+      "from": null,
+      "to": "backlog",
+      "actor": "orchestrator",
+      "timestamp": "2026-12-05T22:57:47.072960+00:00",
+      "reason": "Delivery verification failed",
+      "evidence": []
+    },
+    {
+      "from": "backlog",
+      "to": "to-do",
+      "actor": "project-manager",
+      "timestamp": "2026-12-08T13:25:37.121140+00:00",
+      "reason": "Planned for sprint 391",
+      "evidence": []
+    }
+  ],
+  "createdAt": "2026-12-05T22:57:47.072960+00:00",
+  "updatedAt": "2026-12-08T13:35:00.000000+00:00"
+}
