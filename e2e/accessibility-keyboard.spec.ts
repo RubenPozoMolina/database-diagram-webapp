@@ -30,8 +30,8 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     // Tab through header buttons in DOM order:
-    // Add Table, Add Relationship, Select All, Align Left, Align Right,
-    // Align Center, Auto Arrange, New Diagram, Export, Import.
+    // Add Table, Add Relationship, Select All, Align Left, Align Center,
+    // Align Right, Auto Arrange, New Diagram, Export, Import.
     // (Undo/Redo are disabled initially and skipped by Tab.)
     await tabNTimes(page, 1);
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
