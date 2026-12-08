@@ -29,6 +29,9 @@ test.describe('Keyboard navigation for core flows', () => {
   }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
+    // Ensure the page has focus before starting Tab navigation.
+    await page.click('body');
+
     // Helper: Tab until the given selector receives focus-visible.
     const tabUntilFocused = async (selector: string, maxTabs = 20) => {
       for (let i = 0; i < maxTabs; i++) {
