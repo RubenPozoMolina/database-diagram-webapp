@@ -91,7 +91,7 @@ services:
     working_dir: /work
     # Match playwright.config.ts CI setting (--workers=1) to avoid parallel
     # execution flakiness; do not override it from compose.
-    command: sh -c "npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=1"
+    command: sh -c "mkdir -p /work/qa-artifacts && chmod 755 /work/qa-artifacts && npm ci --ignore-scripts && node node_modules/.bin/playwright test --workers=1"
 
   perf-tests:
     build:
