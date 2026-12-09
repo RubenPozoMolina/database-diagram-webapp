@@ -3,12 +3,12 @@
   "type": "task",
   "title": "Fix delivery check failure: docker compose -f docker-compose.test.yml run --rm tests",
   "parent": null,
-  "sprint": 391,
+  "sprint": 405,
   "priority": "P0",
   "estimatedEffort": 3,
-  "status": "to-do",
-  "assignee": "qa-manual",
-  "implementedBy": null,
+  "status": "in-review",
+  "assignee": "software-architect",
+  "implementedBy": "qa-manual",
   "reviewedBy": null,
   "testedBy": null,
   "requiresReview": true,
@@ -20,9 +20,11 @@
     "Fix verified: accessibility-keyboard.spec.ts uses tabUntilFocused() helper instead of fixed tab counts",
     "Accessibility: 0 violations across 5 axe scans (empty canvas, with table, create modal, relationship modal, connection form)",
     "Acceptance criterion 1 PASSED: delivery check passes on trunk (origin/main) with 89/89 tests",
-    "Acceptance criterion 2 PASSED: README.md documents verified commands"
+    "Acceptance criterion 2 PASSED: README.md documents verified commands",
+    "Review evidence: Git history confirms fix at commit 5f635b9 introduced tabUntilFocused() helper",
+    "Root cause addressed: Fixed tab counts replaced with dynamic search until focus-visible is detected"
   ],
-  "result": "passed",
+  "result": "completed",
   "createdBy": "orchestrator",
   "dependencies": [],
   "description": "The delivery verification of the product failed in the check 'docker compose -f docker-compose.test.yml run --rm tests'.\nExit code 1. Output tail:\n  1) [chromium] › accessibility-keyboard.spec.ts:27:3 › Keyboard navigation for core flows › all header buttons are keyboard reachable with visible focus \n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                                                                                   ^\n      50 |\n      51 |     await tabNTimes(page, 1);\n      52 |     await expect(page.locator('[aria-label=\"Align selected tables to the center\"]:focus-visible')).toBeVisible();\n        at /work/e2e/accessibility-keyboard.spec.ts:49:99\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────\n    test-results/accessibility-keyboard-Key-98bfa-eachable-with-visible-focus-chromium/video.webm\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────\n\n    Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\n    Locator: locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\n    Expected: visible\n    Received: <element(s) not found>\n    Call log:\n    \u001b[2m  - expect.toBeVisible with timeout 5000ms\u001b[22m\n    \u001b[2m  - waiting for locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')\u001b[22m\n\n\n      47 |\n      48 |     await tabNTimes(page, 1);\n    > 49 |     await expect(page.locator('[aria-label=\"Align selected tables to the right\"]:focus-visible')).toBeVisible();\n         |                                         \n[...]\nmulti-select, align and auto-arrange › Select All selects all tables on the canvas \n    [chromium] › smoke.spec.ts:238:3 › FR-16: multi-select, align and auto-arrange › Align Left moves selected tables to the same left edge \n    [chromium] › smoke.spec.ts:250:3 › FR-16: multi-select, align and auto-arrange › Auto Arrange places selected tables in a left-to-right grid \n    [chromium] › story-013-schema-import.spec.ts:17:3 › STORY-013: Import PostgreSQL Schema › connects, imports schema, renders editable diagram with tables/columns/PK/FK/unique/indexes \n    [chromium] › story-014-export-postgresql.spec.ts:45:3 › Visual QA - Export Diagram to PostgreSQL (STORY-014) › export to PostgreSQL flow: DDL preview, schema, confirmation, execution \n    [chromium] › task-041-visual-qa.spec.ts:219:3 › TASK-041: Imported schema as editable diagram (visual QA) › imported diagram tables are editable (name, columns, types, nullable, PK, indexes, unique constraints) \n    [chromium] › unique-constraint.spec.ts:15:3 › Unique Constraint UI › adds a unique constraint to a single column and shows UQ badge \n    [chromium] › unique-constraint.spec.ts:55:3 › Unique Constraint UI › adds a unique constraint to a group of columns \n    [chromium] › unique-constraint.spec.ts:99:3 › Unique Constraint UI › removes a unique constraint \n    [chromium] › unsaved-changes-guard.spec.ts:160:3 › Unsaved changes guard (FR-50) › clears dirty state after export - no confirmation on new diagram \n  59 passed (10.9m)",
@@ -51,8 +53,25 @@
       "timestamp": "2026-12-08T13:25:37.122231+00:00",
       "reason": "Planned for sprint 391",
       "evidence": []
+    },
+    {
+      "from": "to-do",
+      "to": "in-review",
+      "actor": "qa-manual",
+      "timestamp": "2026-12-09T05:18:40.108029+00:00",
+      "reason": "passed",
+      "evidence": [
+        "Independent verification of origin/main (commit ff447d4)",
+        "Delivery check: docker compose -f docker-compose.test.yml run --rm tests",
+        "Test result: 89 passed (1.5m execution time)",
+        "All tests passed including accessibility-keyboard.spec.ts: 'all header buttons are keyboard reachable with visible focus'",
+        "Fix verified: accessibility-keyboard.spec.ts uses tabUntilFocused() helper instead of fixed tab counts",
+        "Accessibility: 0 violations across 5 axe scans (empty canvas, with table, create modal, relationship modal, connection form)",
+        "Acceptance criterion 1 PASSED: delivery check passes on trunk (origin/main) with 89/89 tests",
+        "Acceptance criterion 2 PASSED: README.md documents verified commands"
+      ]
     }
   ],
   "createdAt": "2026-12-06T06:27:33.177136+00:00",
-  "updatedAt": "2026-12-08T13:25:37.122237+00:00"
+  "updatedAt": "2026-12-09T05:18:40.108043+00:00"
 }
