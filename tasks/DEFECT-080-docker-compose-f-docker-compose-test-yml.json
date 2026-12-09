@@ -13,14 +13,12 @@
   "testedBy": null,
   "requiresReview": true,
   "resultEvidence": [
-    "Independent verification of origin/main (commit 82aba14 'fix: use robust focus detection for accessibility tests')",
-    "Production build verification: docker run --rm node:20-alpine npm run build - TypeScript type-check passed, vite build succeeded",
+    "Independent verification of origin/main (commit ff447d4)",
     "Delivery check: docker compose -f docker-compose.test.yml run --rm tests",
     "Test result: 89 passed (1.5m execution time)",
-    "Smoke test: docker compose up --build --detach --wait + docker compose run --rm smoke - all 4 checks passed",
-    "Clean up: docker compose down --volumes --remove-orphans",
-    "Fix verified: accessibility-keyboard.spec.ts uses tabUntilFocused() helper (tabUntilFocused('.add-table-button', tabUntilFocused('[aria-label=\"Align selected tables to the right\"]'), etc.) instead of fixed tab counts",
-    "README.md correctly documents: docker compose -f docker-compose.test.yml run --rm tests",
+    "All tests passed including accessibility-keyboard.spec.ts: 'all header buttons are keyboard reachable with visible focus'",
+    "Fix verified: accessibility-keyboard.spec.ts uses tabUntilFocused() helper instead of fixed tab counts",
+    "Accessibility tests: 0 violations across 5 axe scans (empty canvas, with table, create modal, relationship modal, connection form)",
     "Acceptance criterion 1 PASSED: delivery check passes on trunk (origin/main) with 89/89 tests",
     "Acceptance criterion 2 PASSED: README.md documents verified commands"
   ],
