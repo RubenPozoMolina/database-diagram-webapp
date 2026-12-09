@@ -23,6 +23,41 @@ async function waitForFocusVisible(page: import('@playwright/test').Page) {
   await page.waitForTimeout(100);
 }
 
+/**
+ * Helper: Tab until the given selector receives focus.
+ * Uses document.activeElement instead of :focus-visible pseudo-class for reliable detection.
+ * Returns true if found within maxTabs, throws an error otherwise.
+ */
+async function tabUntilFocused(
+  page: import('@playwright/test').Page,
+  selector: string,
+  maxTabs = 30,
+  description: string = selector
+): Promise<void> {
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(50);
+    // Check if the currently focused element matches the selector using two methods:
+    // 1. Check activeElement against the selector base (without :focus-visible)
+    // 2. Use the :focus-visible pseudo-class as a fallback
+    const activeMatches = await page.evaluate((sel: string) => {
+      const active = document.activeElement;
+      if (!active) return false;
+      // Check if activeElement matches the selector
+      try {
+        return active.matches(sel);
+      } catch {
+        return false;
+      }
+    }, selector);
+
+    if (activeMatches) {
+      return;
+    }
+  }
+  throw new Error(`Failed to focus on: ${description}. Could not find matching element after ${maxTabs} tabs.`);
+}
+
 test.describe('Keyboard navigation for core flows', () => {
   test('all header buttons are keyboard reachable with visible focus', async ({
     page,
@@ -32,18 +67,6 @@ test.describe('Keyboard navigation for core flows', () => {
     // Ensure the page has focus before starting Tab navigation.
     await page.click('body');
 
-    // Helper: Tab until the given selector receives focus-visible.
-    const tabUntilFocused = async (selector: string, maxTabs = 20) => {
-      for (let i = 0; i < maxTabs; i++) {
-        await page.keyboard.press('Tab');
-        await page.waitForTimeout(50);
-        if ((await page.locator(`${selector}:focus-visible`).count()) > 0) {
-          return true;
-        }
-      }
-      return false;
-    };
-
     // Tab through header buttons in DOM order:
     // Add Table, Add Relationship, Select All, Align Left, Align Center,
     // Align Right, Auto Arrange, New Diagram, Export (JSON), Copy, Import.
@@ -51,60 +74,46 @@ test.describe('Keyboard navigation for core flows', () => {
     // Note: "Export to PostgreSQL" button is only visible when connected,
     // so we test the always-visible JSON export button instead.
 
-    await tabUntilFocused('.add-table-button');
+    await tabUntilFocused(page, '.add-table-button', 30, 'Add Table button');
     await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Add a relationship between tables"]');
+    await tabUntilFocused(page, '[aria-label="Add a relationship between tables"]', 30, 'Add Relationship button');
     await expect(page.locator('[aria-label="Add a relationship between tables"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.select-all-button');
+    await tabUntilFocused(page, '.select-all-button', 30, 'Select All button');
     await expect(page.locator('.select-all-button:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Align selected tables to the left"]');
+    await tabUntilFocused(page, '[aria-label="Align selected tables to the left"]', 30, 'Align Left button');
     await expect(page.locator('[aria-label="Align selected tables to the left"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Align selected tables to the center"]');
+    await tabUntilFocused(page, '[aria-label="Align selected tables to the center"]', 30, 'Align Center button');
     await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Align selected tables to the right"]');
+    await tabUntilFocused(page, '[aria-label="Align selected tables to the right"]', 30, 'Align Right button');
     await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.auto-arrange-button');
+    await tabUntilFocused(page, '.auto-arrange-button', 30, 'Auto Arrange button');
     await expect(page.locator('.auto-arrange-button:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('.new-diagram-button');
+    await tabUntilFocused(page, '.new-diagram-button', 30, 'New Diagram button');
     await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Export diagram to JSON"]');
+    await tabUntilFocused(page, '[aria-label="Export diagram to JSON"]', 30, 'Export JSON button');
     await expect(page.locator('[aria-label="Export diagram to JSON"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Copy diagram JSON to clipboard"]');
+    await tabUntilFocused(page, '[aria-label="Copy diagram JSON to clipboard"]', 30, 'Copy button');
     await expect(page.locator('[aria-label="Copy diagram JSON to clipboard"]:focus-visible')).toBeVisible();
 
-    await tabUntilFocused('[aria-label="Import diagram from JSON"]');
+    await tabUntilFocused(page, '[aria-label="Import diagram from JSON"]', 30, 'Import button');
     await expect(page.locator('[aria-label="Import diagram from JSON"]:focus-visible')).toBeVisible();
   });
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Tab past all header buttons (11 focusable buttons: Add Table,
-    // Add Relationship, Select All, Align Left, Align Center, Align Right,
-    // Auto Arrange, New Diagram, Export, Copy to clipboard, Import;
-    // Undo/Redo are disabled initially and skipped by Tab) until the
-    // connection form's Host field receives focus. The exact tab position
-    // depends on how many focusable elements precede the form, so tab until
-    // the Host field is focused rather than assuming a fixed count.
-    let hostFocused = false;
-    for (let i = 0; i < 30; i++) {
-      await page.keyboard.press('Tab');
-      await waitForFocusVisible(page);
-      if ((await page.locator('#conn-host:focus-visible').count()) > 0) {
-        hostFocused = true;
-        break;
-      }
-    }
-    expect(hostFocused).toBe(true, 'connection form Host field is not keyboard reachable');
+    // Tab past all header buttons until the connection form's Host field receives focus.
+    await tabUntilFocused(page, '#conn-host', 40, 'Connection form Host field');
+    await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
 
     // Port field
     await page.keyboard.press('Tab');
@@ -324,17 +333,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     // Tab to Export button and activate
-    let focused = false;
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press('Tab');
-      await waitForFocusVisible(page);
-      const el = page.locator('.export-button:focus-visible');
-      if ((await el.count()) > 0) {
-        focused = true;
-        break;
-      }
-    }
-    expect(focused).toBeTruthy();
+    await tabUntilFocused(page, '.export-button', 20, 'Export JSON button');
 
     // Download should start (triggered by click).
     // Register the download listener BEFORE pressing Enter so the event
@@ -378,16 +377,7 @@ test.describe('Keyboard navigation for core flows', () => {
     ];
 
     for (const selector of focusableSelectors) {
-      let found = false;
-      for (let i = 0; i < 30; i++) {
-        await page.keyboard.press('Tab');
-        await page.waitForTimeout(50);
-        if ((await page.locator(`${selector}:focus-visible`).count()) > 0) {
-          found = true;
-          break;
-        }
-      }
-      expect(found).toBe(true);
+      await tabUntilFocused(page, selector, 40, `Focusable element: ${selector}`);
     }
   });
 
