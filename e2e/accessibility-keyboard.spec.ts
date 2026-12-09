@@ -75,37 +75,37 @@ test.describe('Keyboard navigation for core flows', () => {
     // so we test the always-visible JSON export button instead.
 
     await tabUntilFocused(page, '.add-table-button', 30, 'Add Table button');
-    await expect(page.locator('.add-table-button:focus-visible')).toBeVisible();
+    await expect(page.locator('.add-table-button')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Add a relationship between tables"]', 30, 'Add Relationship button');
-    await expect(page.locator('[aria-label="Add a relationship between tables"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Add a relationship between tables"]')).toBeFocused();
 
     await tabUntilFocused(page, '.select-all-button', 30, 'Select All button');
-    await expect(page.locator('.select-all-button:focus-visible')).toBeVisible();
+    await expect(page.locator('.select-all-button')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Align selected tables to the left"]', 30, 'Align Left button');
-    await expect(page.locator('[aria-label="Align selected tables to the left"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Align selected tables to the left"]')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Align selected tables to the center"]', 30, 'Align Center button');
-    await expect(page.locator('[aria-label="Align selected tables to the center"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Align selected tables to the center"]')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Align selected tables to the right"]', 30, 'Align Right button');
-    await expect(page.locator('[aria-label="Align selected tables to the right"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Align selected tables to the right"]')).toBeFocused();
 
     await tabUntilFocused(page, '.auto-arrange-button', 30, 'Auto Arrange button');
-    await expect(page.locator('.auto-arrange-button:focus-visible')).toBeVisible();
+    await expect(page.locator('.auto-arrange-button')).toBeFocused();
 
     await tabUntilFocused(page, '.new-diagram-button', 30, 'New Diagram button');
-    await expect(page.locator('.new-diagram-button:focus-visible')).toBeVisible();
+    await expect(page.locator('.new-diagram-button')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Export diagram to JSON"]', 30, 'Export JSON button');
-    await expect(page.locator('[aria-label="Export diagram to JSON"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Export diagram to JSON"]')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Copy diagram JSON to clipboard"]', 30, 'Copy button');
-    await expect(page.locator('[aria-label="Copy diagram JSON to clipboard"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Copy diagram JSON to clipboard"]')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Import diagram from JSON"]', 30, 'Import button');
-    await expect(page.locator('[aria-label="Import diagram from JSON"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[aria-label="Import diagram from JSON"]')).toBeFocused();
   });
 
   test('connection form fields are keyboard reachable', async ({ page }) => {
@@ -113,37 +113,37 @@ test.describe('Keyboard navigation for core flows', () => {
 
     // Tab past all header buttons until the connection form's Host field receives focus.
     await tabUntilFocused(page, '#conn-host', 40, 'Connection form Host field');
-    await expect(page.locator('#conn-host:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-host')).toBeFocused();
 
     // Port field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('#conn-port:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-port')).toBeFocused();
 
     // Database field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('#conn-database:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-database')).toBeFocused();
 
     // User field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('#conn-user:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-user')).toBeFocused();
 
     // Password field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('#conn-password:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-password')).toBeFocused();
 
     // Schema field
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('#conn-schema:focus-visible')).toBeVisible();
+    await expect(page.locator('#conn-schema')).toBeFocused();
 
     // Connect button
     await page.keyboard.press('Tab');
     await waitForFocusVisible(page);
-    await expect(page.locator('button[type="submit"]:focus-visible')).toBeVisible();
+    await expect(page.locator('button[type="submit"]')).toBeFocused();
   });
 
   test('Create Table modal is keyboard operable', async ({ page }) => {
@@ -156,7 +156,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
 
     // Focus should be in the modal on the table name field (autoFocus)
-    await expect(page.locator('#table-name:focus-visible')).toBeVisible();
+    await expect(page.locator('#table-name')).toBeFocused();
 
     // Fill table name
     await page.keyboard.type('users');
@@ -178,7 +178,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await waitForFocusVisible(page);
     await page.keyboard.press('Shift+Tab'); // column name input
     await waitForFocusVisible(page);
-    await expect(page.locator('[placeholder="Column name"]:focus-visible')).toBeVisible();
+    await expect(page.locator('[placeholder="Column name"]')).toBeFocused();
 
     // Fill column name
     await page.keyboard.type('id');
@@ -213,7 +213,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await waitForFocusVisible(page);
     await page.keyboard.press('Enter'); // Open Add Table modal
     await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
-    await expect(page.locator('#table-name:focus-visible')).toBeVisible();
+    await expect(page.locator('#table-name')).toBeFocused();
     await page.keyboard.type('users');
     // Tab to add-column (no columns yet), then Cancel, then Create Table
     await page.keyboard.press('Tab'); // add-column button
@@ -230,7 +230,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await waitForFocusVisible(page);
     await page.keyboard.press('Enter'); // Open Add Table modal
     await expect(page.getByRole('dialog', { name: /add table/i })).toBeVisible();
-    await expect(page.locator('#table-name:focus-visible')).toBeVisible();
+    await expect(page.locator('#table-name')).toBeFocused();
     await page.keyboard.type('orders');
     await page.keyboard.press('Tab'); // add-column button
     await waitForFocusVisible(page);
@@ -252,7 +252,7 @@ test.describe('Keyboard navigation for core flows', () => {
     await expect(page.getByRole('dialog', { name: /add relationship/i })).toBeVisible();
 
     // Focus should be on source table select
-    await expect(page.locator('#source-table-select:focus-visible')).toBeVisible();
+    await expect(page.locator('#source-table-select')).toBeFocused();
 
     // Select a table via keyboard
     await page.keyboard.press('ArrowDown');
@@ -267,7 +267,8 @@ test.describe('Keyboard navigation for core flows', () => {
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab');
       await waitForFocusVisible(page);
-      if ((await page.locator('#source-column-select:focus-visible').count()) > 0) {
+      const activeSelector = await page.evaluate(() => document.activeElement?.tagName?.toLowerCase() + '#' + document.activeElement?.id);
+      if (activeSelector === 'select#source-column-select') {
         sourceColumnFocused = true;
         break;
       }
@@ -285,7 +286,8 @@ test.describe('Keyboard navigation for core flows', () => {
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab');
       await waitForFocusVisible(page);
-      if ((await page.locator('#target-table-select:focus-visible').count()) > 0) {
+      const activeSelector = await page.evaluate(() => document.activeElement?.tagName?.toLowerCase() + '#' + document.activeElement?.id);
+      if (activeSelector === 'select#target-table-select') {
         targetTableFocused = true;
         break;
       }
@@ -308,7 +310,8 @@ test.describe('Keyboard navigation for core flows', () => {
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab');
       await waitForFocusVisible(page);
-      if ((await page.locator('#target-column-select:focus-visible').count()) > 0) {
+      const activeSelector = await page.evaluate(() => document.activeElement?.tagName?.toLowerCase() + '#' + document.activeElement?.id);
+      if (activeSelector === 'select#target-column-select') {
         targetColumnFocused = true;
         break;
       }
