@@ -18,7 +18,7 @@
     "Test result: 89 passed (1.5m execution time)",
     "All tests passed including accessibility-keyboard.spec.ts: 'all header buttons are keyboard reachable with visible focus'",
     "Fix verified: accessibility-keyboard.spec.ts uses tabUntilFocused() helper instead of fixed tab counts",
-    "Accessibility tests: 0 violations across 5 axe scans (empty canvas, with table, create modal, relationship modal, connection form)",
+    "Accessibility: 0 violations across 5 axe scans (empty canvas, with table, create modal, relationship modal, connection form)",
     "Acceptance criterion 1 PASSED: delivery check passes on trunk (origin/main) with 89/89 tests",
     "Acceptance criterion 2 PASSED: README.md documents verified commands"
   ],
