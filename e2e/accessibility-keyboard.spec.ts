@@ -75,7 +75,7 @@ test.describe('Keyboard navigation for core flows', () => {
     // so we test the always-visible JSON export button instead.
 
     await tabUntilFocused(page, '.add-table-button', 30, 'Add Table button');
-    await expect(page.locator('.add-table-button')).toBeFocused();
+    await expect(page.locator('[aria-label="Add a new table to the canvas"]')).toBeFocused();
 
     await tabUntilFocused(page, '[aria-label="Add a relationship between tables"]', 30, 'Add Relationship button');
     await expect(page.locator('[aria-label="Add a relationship between tables"]')).toBeFocused();
